@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>पुष्टि करें · Confirm entry · Dihadi Diary</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top"><div class="brand"><div class="logo">दि</div><div><div class="title">दिहाड़ी डायरी</div><div class="sub">ठेकेदार पुष्टि · Contractor confirmation</div></div></div></header>
+    <div class="cbox">
+      <h2 id="head">…</h2>
+      <div id="details" class="cbig">लोड हो रहा है…</div>
+      <p style="text-align:center;margin:18px 0 6px">माइक दबाकर बोलिए: <b>"हाँ, सही है"</b> या <b>"नहीं"</b><br><small>Tap the mic and say "yes, correct" or "no"</small></p>
+      <div style="display:grid;place-items:center"><button id="mic" class="mic" aria-label="बोलें"><span class="mic-icon"><svg viewBox="0 0 24 24" width="34" height="34"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg></span><span class="rings"></span></button></div>
+      <div id="interim" class="interim" style="margin-top:10px"></div>
+      <div class="cbtns"><button class="yesb" data-t="हाँ सही है">हाँ, सही है</button><button class="nob" data-t="नहीं">नहीं, गलत है</button></div>
+      <div id="result" class="result"></div>
+    </div>
+  </div>
+<script>
+const $ = (s) => document.querySelector(s);
+const id = location.pathname.split('/').pop();
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const rs = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+let entry = null;
+function say(t) { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; const v = speechSynthesis.getVoices().find((x) => x.lang === 'hi-IN'); if (v) u.voice = v; speechSynthesis.speak(u); }
+function spoken(e) { return `${e.worker} ने लिखा है: ${e.dateHi} को ${e.site ? e.site + ' पर ' : ''}आपके साथ ${e.work || 'काम'} किया, ${e.agreed} तय था, ${(e.paid || 0) + (e.advance || 0)} दिए, ${e.due} बाकी। क्या यह सही है?`; }
+async function load() {
+  const r = await fetch('/api/entry/' + id);
+  if (!r.ok) { $('#details').textContent = 'एंट्री नहीं मिली · Entry not found'; return; }
+  entry = await r.json();
+  $('#head').textContent = `${entry.contractor} जी, ${entry.worker} ने एंट्री भेजी है`;
+  $('#details').innerHTML = `📅 ${entry.dateHi}<br>📍 ${entry.site || '-'} · ${entry.work || ''}<br>तय: <b>${rs(entry.agreed)}</b> · दिए: <b>${rs((entry.paid || 0) + (entry.advance || 0))}</b><br>बाकी: <b style="color:#c2412d">${rs(entry.due)}</b>` +
+    (entry.status !== 'worker' ? `<br><br><b>${entry.status === 'verified' ? 'पहले ही पुष्टि हो चुकी है ✓' : 'आपने असहमति दर्ज की है'}</b>` : '');
+}
+async function respond(text) {
+  $('#interim').textContent = '🎙 ' + text;
+  const r = await fetch(`/api/entry/${id}/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+  const out = await r.json();
+  $('#result').textContent = out.hi + ' · ' + out.en;
+  $('#result').style.color = out.status === 'verified' ? '#2f7d4a' : out.status === 'disputed' ? '#c2412d' : '#1d231f';
+  say(out.hi); load();
+}
+$('#mic').onclick = () => {
+  if (!SR) { alert('Chrome में खोलें · Open in Chrome'); return; }
+  speechSynthesis.cancel();
+  const rec = new SR(); rec.lang = 'hi-IN'; rec.interimResults = true; let fin = '';
+  rec.onstart = () => { $('#mic').classList.add('listening'); $('#interim').textContent = 'सुन रहा हूँ…'; };
+  rec.onresult = (e) => { fin = ''; let it = ''; for (const r of e.results) { if (r.isFinal) fin += r[0].transcript; else it += r[0].transcript; } $('#interim').textContent = fin || it; };
+  rec.onend = () => { $('#mic').classList.remove('listening'); if (fin.trim()) respond(fin.trim()); };
+  rec.start();
+};
+document.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => respond(b.dataset.t)));
+load().then(() => { if (entry) setTimeout(() => say(spoken(entry)), 400); });
+</script>
+</body>
+</html>
