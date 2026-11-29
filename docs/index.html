@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dihadi Diary · दिहाड़ी डायरी</title>
+<meta name="theme-color" content="#1f3d2b">
+<style>[hidden] { display: none !important; }
+:root {
+  --bg: #f4efe4; --paper: #fffdf8; --ink: #1d231f; --muted: #6b6f67; --green: #1f3d2b; --green2: #2f6a45;
+  --saffron: #e8892b; --red: #c2412d; --line: #e2dbcb; --bot: #ffffff; --me: #dff3d6; --verified: #2f7d4a; --grey: #8b8f86;
+  font-size: 17px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #dcd6c8; color: var(--ink);
+  font-family: "Noto Sans Devanagari", "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif; }
+button { font: inherit; cursor: pointer; }
+.app { max-width: 520px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); position: relative; box-shadow: 0 0 40px rgba(0,0,0,.12); }
+
+.top { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--green); color: #fff; position: relative; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo { width: 40px; height: 40px; border-radius: 12px; background: var(--saffron); color: var(--green); display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+.title { font-size: 20px; font-weight: 800; letter-spacing: .2px; }
+.sub { font-size: 12.5px; opacity: .8; }
+.top-actions { display: flex; gap: 6px; }
+.chip { background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 999px; padding: 6px 11px; font-size: 14px; }
+.chip.on { background: var(--saffron); color: var(--green); font-weight: 700; }
+.menu { position: absolute; right: 10px; top: 60px; background: var(--paper); color: var(--ink); border-radius: 14px; padding: 12px; width: 270px; box-shadow: 0 10px 30px rgba(0,0,0,.2); z-index: 10; display: grid; gap: 10px; font-size: 14px; }
+.menu select { width: 100%; margin-top: 4px; padding: 6px; font-size: 15px; }
+.menu .row { display: flex; gap: 8px; align-items: center; }
+.ghost { background: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 4px; }
+.stat { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.stat .v { font-size: 24px; font-weight: 800; color: var(--green); }
+
+.tabs { display: flex; gap: 6px; padding: 6px 12px; }
+.tab { flex: 1; border: 0; background: transparent; padding: 9px; border-radius: 12px; color: var(--muted); font-weight: 600; }
+.tab.active { background: var(--paper); color: var(--green); box-shadow: 0 1px 0 var(--line); }
+
+.panel { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px 12px; }
+.panel.active { display: block; }
+.msgs { display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+.msg { max-width: 88%; padding: 10px 12px; border-radius: 16px; line-height: 1.45; position: relative; animation: pop .18s ease-out; }
+@keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.msg.bot { background: var(--bot); align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 1px 0 var(--line); }
+.msg.me { background: var(--me); align-self: flex-end; border-bottom-right-radius: 4px; }
+.msg .en { display: none; font-size: 13px; color: var(--muted); margin-top: 4px; }
+body.show-en .msg .en { display: block; }
+.msg .replay { position: absolute; right: -36px; bottom: 2px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--paper); color: var(--green); box-shadow: 0 1px 0 var(--line); }
+.msg .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.card { margin-top: 8px; background: #fbf7ec; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 15px; }
+.card .k { color: var(--muted); }
+.card .due { color: var(--red); font-weight: 800; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.quick button, .action { border: 1.5px solid var(--green2); background: var(--paper); color: var(--green); border-radius: 999px; padding: 7px 16px; font-weight: 700; }
+.action.primary { background: #25a85a; color: #fff; border-color: #25a85a; }
+.action { display: inline-block; text-decoration: none; margin: 6px 6px 0 0; font-size: 15px; }
+
+.dock { background: var(--paper); border-top: 1px solid var(--line); padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+.dock-row { display: flex; gap: 10px; align-items: center; }
+.examples { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; align-items: center; }
+.examples .exlabel { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.examples button { white-space: nowrap; border: 1px solid var(--line); background: var(--bg); color: var(--green); border-radius: 999px; padding: 6px 11px; font-size: 13.5px; font-weight: 600; }
+.mic-hint { grid-column: 3; display: none; }
+.round.small { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 18px; color: var(--green); }
+.mic { flex: none; position: relative; width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--saffron); color: var(--green); display: grid; place-items: center; box-shadow: 0 8px 22px rgba(232,137,43,.45); transition: transform .12s; }
+.mic:active { transform: scale(.96); }
+.mic.listening { background: var(--red); color: #fff; box-shadow: 0 8px 26px rgba(194,65,45,.5); }
+.mic .rings { position: absolute; inset: 0; border-radius: 50%; }
+.mic.listening .rings { animation: ring 1.2s infinite; box-shadow: 0 0 0 0 rgba(194,65,45,.55); }
+@keyframes ring { to { box-shadow: 0 0 0 22px rgba(194,65,45,0); } }
+.mic.busy { opacity: .6; }
+.dock .caption { text-align: center; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.interim { text-align: center; font-size: 16px; color: var(--green); min-height: 22px; margin-bottom: 8px; }
+.warn { background: #fff3cd; border-radius: 10px; padding: 8px; font-size: 13px; margin-bottom: 8px; }
+.typeform { flex: 1; display: flex; gap: 8px; margin: 0; }
+.typeform input { flex: 1; min-width: 0; padding: 12px 12px; border-radius: 12px; border: 1px solid var(--line); font-size: 16px; }
+.typeform .send { border: 0; background: var(--green); color: #fff; border-radius: 12px; padding: 0 16px; }
+
+.lcard { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.lcard h3 { margin: 0; font-size: 18px; display: flex; justify-content: space-between; align-items: baseline; }
+.lcard h3 .amt { color: var(--red); }
+.lcard h3 .amt.zero { color: var(--verified); }
+.lcard .small { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.entry { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 0; border-top: 1px dashed var(--line); font-size: 15px; }
+.entry:first-of-type { border-top: 0; }
+.pill { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; font-weight: 700; justify-self: end; }
+.pill.verified { background: #dff1e4; color: var(--verified); }
+.pill.worker { background: #ecebe6; color: var(--grey); }
+.pill.disputed { background: #fbe3de; color: var(--red); }
+.entry .sub2 { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+.entry audio { grid-column: 1 / -1; width: 100%; height: 32px; margin-top: 4px; }
+.reclink { display: inline-block; margin-top: 8px; font-size: 14px; color: var(--green2); font-weight: 700; }
+
+/* contractor page */
+.cbox { padding: 18px; }
+.cbox h2 { margin: 6px 0 4px; font-size: 22px; }
+.cbig { font-size: 19px; line-height: 1.6; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.cbtns { display: flex; gap: 10px; margin-top: 14px; }
+.cbtns button { flex: 1; padding: 14px; border-radius: 14px; border: 0; font-size: 18px; font-weight: 800; }
+.yesb { background: #25a85a; color: #fff; }
+.nob { background: #f3d6cf; color: var(--red); }
+.result { margin-top: 16px; font-size: 18px; font-weight: 700; text-align: center; }
+
+.view { position: fixed; inset: 0; z-index: 50; background: #dcd6c8; overflow: auto; }
+.backbar { display: flex; gap: 8px; padding: 10px 14px; background: var(--green); }
+.backbar button { background: var(--saffron); color: var(--green); border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
+.recpage { background: #fff; max-width: 980px; margin: 0 auto; padding: 20px; color: #1b1b1b; min-height: 100%; }
+.recpage h1 { font-size: 22px; margin: 0 0 8px; } .recpage table { border-collapse: collapse; width: 100%; margin-top: 12px; font-size: 14px; }
+.recpage td, .recpage th { border: 1px solid #ccc; padding: 6px; text-align: left; vertical-align: top; } .recpage th { background: #f3efe6; }
+.recpage .rtable { overflow-x: auto; } .recpage .tot { font-size: 18px; } .recpage .note { color: #555; font-size: 13px; }
+.demo-note { font-size: 12px; text-align: center; color: #5b5f57; padding: 4px 8px; background: #efe6d2; }
+@media print { .backbar, .demo-note { display: none; } .view { position: static; } }
+</style>
+</head>
+<body>
+<div id="workerView">
+<div class="app"><div class="demo-note">Demo · data stays in this browser · डेमो</div>
+    <header class="top">
+      <div class="brand">
+        <div class="logo">दि</div>
+        <div>
+          <div class="title">दिहाड़ी डायरी</div>
+          <div class="sub">Dihadi Diary · <span id="workerName">…</span></div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="enToggle" class="chip" title="Show English">EN</button>
+        <button id="menuBtn" class="chip" title="Menu">⋯</button>
+      </div>
+      <div id="menu" class="menu" hidden>
+        <label>बोली / Speech
+          <select id="lang">
+            <option value="hi-IN" selected>हिन्दी (Hindi / Hinglish)</option>
+            <option value="en-IN">English (India)</option>
+          </select>
+        </label>
+        <label class="row"><input type="checkbox" id="speakToggle" checked> जवाब बोलकर सुनाएँ / Speak replies</label>
+        <button id="resetBtn" class="ghost">डेमो रीसेट / Reset demo</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="k">कुल बाकी · Due</div><div class="v" id="statDue">₹0</div></div>
+      <div class="stat"><div class="k">काम के दिन · Days (1 yr)</div><div class="v" id="statDays">0</div></div>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="chat">बातचीत · Talk</button>
+      <button class="tab" data-tab="ledger">हिसाब · Ledger</button>
+    </nav>
+
+    <main id="chat" class="panel active">
+      <div id="msgs" class="msgs" aria-live="polite"></div>
+    </main>
+
+    <main id="ledger" class="panel">
+      <div id="ledgerBody"></div>
+    </main>
+
+    <footer class="dock">
+      <div id="interim" class="interim" hidden></div>
+      <div id="unsupported" class="warn" hidden>इस ब्राउज़र में आवाज़ नहीं चलती। Chrome में खोलें, या नीचे टाइप करें। · Voice needs Chrome; you can type below.</div>
+      <div class="examples" id="examples">
+        <span class="exlabel">आज़माइए · Try:</span>
+        <button data-ex="आज पप्पू के यहाँ सेक्टर 62 में शटरिंग किया 700 तय हुआ 300 मिले">पप्पू: 700 तय, 300 मिले</button>
+        <button data-ex="पप्पू पे कितना बाकी है">पप्पू पे कितना बाकी?</button>
+        <button data-ex="राजू के यहाँ काम किया 70 तय हुआ">राजू: 70 तय</button>
+        <button data-ex="लेबर कार्ड के लिए कितने दिन हुए">लेबर कार्ड के दिन?</button>
+      </div>
+      <div class="dock-row">
+        <form id="typeForm" class="typeform">
+          <input id="typeInput" autocomplete="off" placeholder="यहाँ लिखें… / type here">
+          <button class="send">भेजें</button>
+        </form>
+        <button id="mic" class="mic" aria-label="बोलने के लिए दबाएँ / Tap to speak">
+          <span class="mic-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg>
+          </span>
+          <span class="rings"></span>
+        </button>
+      </div>
+    </footer>
+  </div>
+  
+</div>
+<div id="contractorView" class="view" hidden>
+  <div class="app">
+    <div class="backbar"><button data-back>← मज़दूर ऐप पर वापस · Back to worker app</button></div>
+    <header class="top"><div class="brand"><div class="logo">दि</div><div><div class="title">दिहाड़ी डायरी</div><div class="sub">ठेकेदार पुष्टि · Contractor confirmation</div></div></div></header>
+    <div class="cbox">
+      <h2 id="c_head">…</h2>
+      <div id="c_details" class="cbig">लोड हो रहा है…</div>
+      <p style="text-align:center;margin:18px 0 6px">माइक दबाकर बोलिए: <b>"हाँ, सही है"</b> या <b>"नहीं"</b><br><small>Tap the mic and say "yes, correct" or "no"</small></p>
+      <div style="display:grid;place-items:center"><button id="c_mic" class="mic" aria-label="बोलें"><span class="mic-icon"><svg viewBox="0 0 24 24" width="34" height="34"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg></span><span class="rings"></span></button></div>
+      <div id="c_interim" class="interim" style="margin-top:10px"></div>
+      <div class="cbtns"><button class="yesb" data-t="हाँ सही है">हाँ, सही है</button><button class="nob" data-t="नहीं">नहीं, गलत है</button></div>
+      <div id="c_result" class="result"></div>
+    
+  </div>
+</div>
+<div id="recordView" class="view" hidden>
+  <div class="backbar"><button data-back>← वापस · Back</button><button onclick="print()">Print / PDF</button></div>
+  <div class="recpage" id="recBody"></div>
+</div>
+<script>
+window.__dihadi={crypto:{randomBytes:(n)=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return{toString:()=>Array.from(a,(b)=>b.toString(16).padStart(2,'0')).join('')};}}};
+(function(){const module={exports:{}};const exports=module.exports;const require=(n)=>n==='crypto'?window.__dihadi.crypto:window.__dihadi[n.replace('./','')];
+'use strict';
+// Rule-based understanding for Hindi / Hinglish wage notes.
+// Works on Devanagari (what Chrome's hi-IN speech recognition returns) and on Roman Hinglish.
+// No API keys needed.
+
+// ---------- transliteration (Devanagari -> rough Latin) ----------
+const CONS = {
+  'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n', 'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n',
+  'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n', 'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+  'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 'sh',
+  'ष': 'sh', 'स': 's', 'ह': 'h', 'क़': 'k', 'ख़': 'kh', 'ग़': 'g', 'ज़': 'z', 'ड़': 'r', 'ढ़': 'rh', 'फ़': 'f', 'य़': 'y',
+};
+const NUKTA_BASE = { 'क': 'k', 'ख': 'kh', 'ग': 'g', 'ज': 'z', 'ड': 'r', 'ढ': 'rh', 'फ': 'f' };
+const VOWELS = { 'अ': 'a', 'आ': 'aa', 'इ': 'i', 'ई': 'ii', 'उ': 'u', 'ऊ': 'uu', 'ऋ': 'ri', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au', 'ऑ': 'o' };
+const MATRAS = { 'ा': 'aa', 'ि': 'i', 'ी': 'ii', 'ु': 'u', 'ू': 'uu', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॉ': 'o' };
+const DIGITS = { '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9' };
+
+function translit(word) {
+  const chars = [...word.normalize('NFC')];
+  let out = '';
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    const next = chars[i + 1];
+    if (DIGITS[c]) { out += DIGITS[c]; continue; }
+    if (VOWELS[c]) { out += VOWELS[c]; continue; }
+    if (MATRAS[c]) { out += MATRAS[c]; continue; }
+    if (c === 'ं' || c === 'ँ') { out += 'n'; continue; }
+    if (c === 'ः') { out += 'h'; continue; }
+    if (c === '्' || c === '़') continue;
+    let cons = CONS[c];
+    if (cons !== undefined) {
+      if (next === '़') { cons = NUKTA_BASE[c] || cons; i++; }
+      const after = chars[i + 1];
+      if (after === '्' || (after && MATRAS[after])) { out += cons; continue; }
+      // inherent 'a', dropped at end of word (schwa deletion, rough)
+      out += cons + (after === undefined ? '' : 'a');
+      continue;
+    }
+    out += c;
+  }
+  return out;
+}
+
+// Normalise for fuzzy matching: transliterate, lowercase, merge long vowels, collapse repeats.
+function norm(s) {
+  let t = /[ऀ-ॿ]/.test(s) ? translit(s) : s;
+  t = t.toLowerCase().replace(/[^a-z0-9]/g, '');
+  t = t.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/ii/g, 'i').replace(/oo/g, 'u').replace(/uu/g, 'u')
+    .replace(/w/g, 'v').replace(/([a-z])\1+/g, '$1');
+  return t;
+}
+
+// Consonant skeleton: robust to the vowels Devanagari transliteration adds or drops.
+function skel(n) {
+  const s = n.replace(/[aeiouy]/g, '').replace(/([a-z])\1+/g, '$1');
+  return s.length >= 2 ? s : n;
+}
+
+function tokenize(text) {
+  const clean = text.replace(/[₹,]/g, ' ').replace(/(\d)\s*(rs|rupaye|rupay|rupees|रुपये|रुपए|रुपया)/gi, '$1 ').replace(/[।.!?;:"“”()]/g, ' ');
+  const orig = clean.split(/\s+/).filter(Boolean);
+  return orig.map((o) => { const n = norm(o); return { orig: o, n, s: skel(n) }; });
+}
+
+const SK = new Map();
+const skset = (list) => { if (!SK.has(list)) SK.set(list, new Set(list.map((w) => skel(norm(w))))); return SK.get(list); };
+// match by exact normalised form, or by consonant skeleton for words of 4+ letters
+const isIn = (tok, list) => !!tok && (list.includes(tok.n) || (tok.n.length >= 4 && skset(list).has(tok.s)));
+
+// ---------- vocab (normalised forms) ----------
+const V = {
+  thekedar: ['thekedar', 'thekadar', 'tekedar', 'thikedar', 'thikadar', 'thekedr', 'contractor', 'kontraktar', 'thekedarji'],
+  agreed: ['tay', 'tai', 'tey', 'te', 'tha', 'fix', 'fiks', 'rate', 'ret', 'roj', 'roz', 'rozana', 'rojana', 'dihadi', 'dihari', 'mazduri', 'majduri', 'bola', 'bata'],
+  agreedStrong: ['tay', 'tai', 'tey', 'fix', 'fiks', 'rate', 'ret', 'roj', 'roz', 'rozana', 'rojana', 'dihadi', 'dihari'],
+  paid: ['mila', 'mile', 'mili', 'diya', 'diye', 'di', 'paid', 'pay', 'payment', 'milgaya', 'milgae', 'mil'],
+  advance: ['advance', 'advans', 'edvans', 'adhvans', 'udhar', 'udhaar'],
+  yes: ['han', 'ha', 'haan', 'hn', 'ji', 'haji', 'sahi', 'shi', 'thik', 'thek', 'yes', 'ok', 'okay', 'oke', 'bilkul', 'hanji', 'sai', 'theek'],
+  no: ['nahi', 'nai', 'nahin', 'na', 'no', 'galat', 'galt', 'mat'],
+  site: ['site', 'sait', 'saite', 'saeet', 'sayt', 'project'],
+  vali: ['vali', 'vala', 'vale', 'valli', 'wali', 'wala', 'wale'],
+  sector: ['sector', 'sektar', 'sekter', 'sektor', 'sectar'],
+  stop: ['aj', 'kal', 'parso', 'pe', 'par', 'ka', 'ke', 'ki', 'ko', 'se', 'ne', 'me', 'mein', 'men', 'sath', 'sat', 'yahan', 'yaha', 'pas', 'tha', 'thi', 'the', 'hua', 'hue', 'kiya', 'kia', 'kam', 'kaam', 'aur', 'or', 'bhi', 'main', 'mai', 'maine', 'hum', 'humne', 'ham', 'jo', 'vo', 'vah', 'is', 'us', 'ek', 'rupaye', 'rupai', 'rs', 'sirf', 'bas', 'pura', 'din', 'ji', 'bhai', 'bhaiya', 'saheb', 'sahab', 'ladka', 'kuch', 'koi', 'aj', 'aaj', 'kal', 'abhi', 'mera', 'meri', 'mere'],
+};
+
+const WORK = [
+  { keys: ['shutering', 'shatering', 'shatring', 'shuttering', 'shuttring', 'satring', 'shatrin', 'santring', 'shaturing', 'shtering', 'santaring'], hi: 'शटरिंग' },
+  { keys: ['plaster', 'plastar', 'palstar', 'plastr'], hi: 'प्लास्टर' },
+  { keys: ['paint', 'painting', 'pent', 'penting', 'rang', 'putai', 'pentar', 'pentr'], hi: 'पेंटिंग' },
+  { keys: ['loding', 'loading', 'unloding', 'unloading', 'loadin', 'lodin'], hi: 'लोडिंग' },
+  { keys: ['tile', 'tiles', 'tiling', 'tail', 'tailing', 'tiles'], hi: 'टाइल' },
+  { keys: ['mistri', 'mistiri', 'mason', 'chinai', 'chunai', 'rajmistri'], hi: 'मिस्त्री' },
+  { keys: ['beldari', 'helper', 'helpar', 'mazduri', 'majduri', 'labar', 'labour'], hi: 'बेलदारी' },
+  { keys: ['carpenter', 'badhai', 'badai', 'karpenter'], hi: 'बढ़ई' },
+  { keys: ['saria', 'sariya', 'sarya', 'bending', 'saryabandi'], hi: 'सरिया' },
+  { keys: ['khudai', 'khodai', 'digging'], hi: 'खुदाई' },
+];
+
+// number words, normalised
+const UNITS = {
+  ek: 1, do: 2, ten: 3, tin: 3, char: 4, panch: 5, pach: 5, chhe: 6, che: 6, chha: 6, chhah: 6, chah: 6, chhai: 6, che6: 6,
+  sat: 7, ath: 8, nau: 9, no: 9, das: 10, gyarah: 11, gyara: 11, barah: 12, bara: 12, terah: 13, tera: 13, chaudah: 14, chauda: 14,
+  pandrah: 15, pandra: 15, solah: 16, sola: 16, satrah: 17, satra: 17, atharah: 18, athara: 18, unis: 19, bis: 20, pachis: 25,
+  tis: 30, chalis: 40, pachas: 50, sath: 60, satar: 70, sattar: 70, asi: 80, nabe: 90, nabbe: 90, dedh: 1.5, dhai: 2.5, sade: null,
+};
+const HUNDRED = ['sau', 'so'];
+const THOUSAND = ['hazar', 'hajar', 'hazaar', 'hajaar', 'thousand'];
+
+function isNumWord(tok) {
+  return /^\d+$/.test(tok.n) || (tok.n in UNITS && UNITS[tok.n] !== null) || HUNDRED.includes(tok.n) || THOUSAND.includes(tok.n);
+}
+
+// find number spans: [{start, end, value}]
+function findNumbers(toks) {
+  const spans = [];
+  let i = 0;
+  while (i < toks.length) {
+    const t = toks[i];
+    // "no" / "do" etc. only count as numbers next to sau/hazar or another number
+    const ambiguous = ['no', 'do', 'ek', 'sat', 'sath', 'ten'].includes(t.n);
+    if (!isNumWord(t)) { i++; continue; }
+    if (ambiguous && !/^\d+$/.test(t.n)) {
+      const nx = toks[i + 1];
+      if (!nx || !(HUNDRED.includes(nx.n) || THOUSAND.includes(nx.n))) { i++; continue; }
+    }
+    let total = 0, cur = 0, j = i, any = false;
+    while (j < toks.length && isNumWord(toks[j])) {
+      const n = toks[j].n;
+      if (/^\d+$/.test(n)) {
+        // a second plain number right after a complete number starts a new span
+        if (any && (cur || total) && !(HUNDRED.includes(toks[j + 1]?.n) || THOUSAND.includes(toks[j + 1]?.n))) break;
+        cur += parseInt(n, 10);
+      } else if (HUNDRED.includes(n)) { cur = (cur || 1) * 100; }
+      else if (THOUSAND.includes(n)) { total += (cur || 1) * 1000; cur = 0; }
+      else {
+        if (any && cur && !HUNDRED.includes(toks[j + 1]?.n) && cur % 100 !== 0 && cur >= 10) break;
+        cur += UNITS[n];
+      }
+      any = true;
+      j++;
+    }
+    const value = Math.round(total + cur);
+    if (any && value > 0) spans.push({ start: i, end: j - 1, value });
+    i = Math.max(j, i + 1);
+  }
+  return spans;
+}
+
+const near = (toks, from, to, list) => {
+  for (let k = Math.max(0, from); k <= Math.min(toks.length - 1, to); k++) if (isIn(toks[k], list)) return k;
+  return -1;
+};
+
+function classifyAmounts(toks, spans) {
+  const out = { agreed: null, paid: null, advance: null };
+  const unlabeled = [];
+  for (const s of spans) {
+    const after = (list) => near(toks, s.end + 1, s.end + 3, list);
+    const before = (list) => near(toks, s.start - 3, s.start - 1, list);
+    if (near(toks, s.end + 1, s.end + 1, V.advance) >= 0 || near(toks, s.start - 1, s.start - 1, V.advance) >= 0) { out.advance = s.value; continue; }
+    const pA = after(V.paid), aA = after(V.agreedStrong), aT = after(['tha', 'tay', 'tai', 'tey']);
+    if (pA >= 0 && (aA < 0 || pA < aA)) { out.paid = s.value; continue; }
+    if (aA >= 0 || aT >= 0) { out.agreed = s.value; continue; }
+    if (before(V.agreedStrong) >= 0) { out.agreed = s.value; continue; }
+    if (before(V.paid) >= 0) { out.paid = s.value; continue; }
+    unlabeled.push(s.value);
+  }
+  for (const v of unlabeled) {
+    if (out.agreed === null) out.agreed = v; else if (out.paid === null) out.paid = v;
+  }
+  // "kuch nahi mila" / "paisa nahi mila" = 0 paid
+  if (out.paid === null) {
+    for (let k = 0; k < toks.length - 1; k++) {
+      if (V.no.includes(toks[k].n) && ['mila', 'mile', 'mili', 'diya', 'diye'].includes(toks[k + 1].n)) out.paid = 0;
+    }
+  }
+  return out;
+}
+
+function findContractor(toks) {
+  const stop = new Set([...V.stop, ...V.site, ...V.vali, ...V.sector, ...V.thekedar]);
+  const usable = (t) => t && !stop.has(t.n) && !isIn(t, V.thekedar) && !isNumWord(t) && t.n.length >= 2 && !WORK.some((w) => isIn(t, w.keys));
+  for (let k = 0; k < toks.length; k++) {
+    if (isIn(toks[k], V.thekedar)) {
+      if (usable(toks[k - 1])) return toks[k - 1].orig;
+      if (usable(toks[k + 1])) return toks[k + 1].orig;
+    }
+  }
+  // "<Name> ke saath / ke yahan / ke paas / ne"
+  for (let k = 1; k < toks.length - 1; k++) {
+    if (toks[k].n === 'ke' && ['sath', 'yahan', 'yaha', 'pas', 'idhar', 'ghar'].includes(toks[k + 1].n)) {
+      if (usable(toks[k - 1])) return toks[k - 1].orig;
+      if (['ji', 'bhai', 'bhaiya', 'saheb', 'sahab'].includes(toks[k - 1].n) && usable(toks[k - 2])) return toks[k - 2].orig;
+    }
+  }
+  return null;
+}
+
+function findSite(toks) {
+  for (let k = 0; k < toks.length; k++) {
+    if (isIn(toks[k], V.sector) && toks[k + 1] && /^\d+$/.test(toks[k + 1].n)) return `${toks[k].orig} ${toks[k + 1].orig}`;
+  }
+  for (let k = 1; k < toks.length; k++) {
+    if (V.vali.includes(toks[k].n) && V.site.includes(toks[k + 1]?.n)) {
+      const a = toks[k - 1];
+      const b = toks[k - 2];
+      if (b && /^\d+$/.test(a.n) && !V.stop.includes(b.n)) return `${b.orig} ${a.orig}`;
+      return a.orig;
+    }
+  }
+  for (let k = 1; k < toks.length; k++) {
+    if (V.site.includes(toks[k].n) && !V.vali.includes(toks[k - 1].n) && !V.stop.includes(toks[k - 1].n) && !isNumWord(toks[k - 1])) return toks[k - 1].orig;
+  }
+  return null;
+}
+
+function findWork(toks) {
+  for (const t of toks) for (const w of WORK) if (isIn(t, w.keys)) return w.hi;
+  return null;
+}
+
+function findDateOffset(toks) {
+  if (toks.some((t) => isIn(t, ['parso', 'parson', 'parsho']))) return -2;
+  if (toks.some((t) => t.n === 'kal')) return -1;
+  return 0;
+}
+
+const hasAny = (toks, list) => toks.some((t) => list.includes(t.n));
+const joined = (toks) => ' ' + toks.map((t) => t.n).join(' ') + ' ';
+
+function detectIntent(text) {
+  const toks = tokenize(text);
+  const j = joined(toks);
+  if (!toks.length) return { intent: 'empty', toks };
+  // correction "X nahi Y"
+  const spans = findNumbers(toks);
+  if (spans.length >= 2) {
+    for (let a = 0; a < spans.length - 1; a++) {
+      const between = toks.slice(spans[a].end + 1, spans[a + 1].start).map((t) => t.n);
+      if (between.some((n) => V.no.includes(n))) return { intent: 'correct', from: spans[a].value, to: spans[a + 1].value, toks };
+    }
+  }
+  const S = toks.map((t) => t.s);
+  const seq = (a, b, gap = 2) => { for (let x = 0; x < S.length; x++) if (a.includes(S[x])) for (let y = x + 1; y <= Math.min(S.length - 1, x + gap); y++) if (b.includes(S[y])) return true; return false; };
+  const has = (list) => S.some((s) => list.includes(s));
+  const NO = ['nh', 'nhn', 'nai', 'na', 'nahi'];
+  const MONEY = ['ps', 'pis', 'pmnt', 'pmnt', 'mzdr', 'mjdr', 'dhd', 'dhr'];
+  const GIVE = ['ml', 'mlg', 'mlr', 'de', 'di', 'diya', 'diye', 'dena', 'dt', 'dr'];
+  if ((seq(MONEY, NO, 2) && (seq(NO, GIVE, 1) || seq(MONEY, GIVE, 3))) || seq(NO, ['de', 'di', 'dena', 'dt'], 1) && has(['rh', 'rh', 'rah', 'rh']) || has(['shkt', 'cmplnt', 'kmplnt']) || seq(['phn', 'fn'], NO, 2)) return { intent: 'dispute', toks };
+  if (seq(['lbr', 'lbr'], ['krd', 'crd', 'kd'], 1) || seq(['ktn', 'ktn'], ['dn'], 1) || seq(['dn'], ['h', 'hg', 'hue', 'hua'], 1) && has(['ktn'])) return { intent: 'query_days', toks };
+  if (seq(['ktn', 'ktn'], ['bk', 'bch', 'ln', 'dn'], 2) || seq(['bk'], ['ktn'], 2) || has(['hsb'])) return { intent: 'query_balance', toks };
+  if (seq(['pchl', 'pchl', 'khr', 'lst'], ['ntr', 'ntry', 'entry'], 1) && has(['htw', 'ht', 'mt', 'dlt']) || has(['dlt'])) return { intent: 'delete_last', toks };
+  if (spans.length) return { intent: 'log_work', toks, spans };
+  if (findContractor(toks) && (findWork(toks) || hasAny(toks, ['kiya', 'kia', 'kam', 'kaam', 'kari', 'kiye', 'ki']))) return { intent: 'log_work', toks, spans };
+  if (toks.length <= 5 && hasAny(toks, V.yes) && !hasAny(toks, V.no)) return { intent: 'yes', toks };
+  if (toks.length <= 5 && hasAny(toks, V.no)) return { intent: 'no', toks };
+  if (has(['mdd', 'hlp', 'ks', 'ky', 'kya']) && toks.length <= 6) return { intent: 'help', toks };
+  return { intent: 'unknown', toks };
+}
+
+function parseWork(text) {
+  const toks = tokenize(text);
+  const spans = findNumbers(toks);
+  const amounts = classifyAmounts(toks, spans);
+  return {
+    contractor: findContractor(toks),
+    site: findSite(toks),
+    work: findWork(toks),
+    agreed: amounts.agreed,
+    paid: amounts.paid,
+    advance: amounts.advance,
+    dayOffset: findDateOffset(toks),
+  };
+}
+
+module.exports = { translit, norm, skel, tokenize, findNumbers, detectIntent, parseWork, V };
+
+window.__dihadi['parser']=module.exports;})();
+(function(){const module={exports:{}};const exports=module.exports;const require=(n)=>n==='crypto'?window.__dihadi.crypto:window.__dihadi[n.replace('./','')];
+'use strict';
+// Conversation logic: turns what the worker said into an action and a spoken reply.
+const crypto = require('crypto');
+const P = require('./parser');
+
+const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const pad = (n) => String(n).padStart(2, '0');
+function todayISO(offsetDays = 0) {
+  const d = new Date(Date.now() + 5.5 * 3600 * 1000); // IST
+  d.setUTCDate(d.getUTCDate() + offsetDays);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+const dateHi = (iso) => { const [, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS_HI[m - 1]}`; };
+const dateEn = (iso) => { const [, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS_EN[m - 1]}`; };
+const rs = (n) => Number(n || 0).toLocaleString('en-IN');
+const id = () => crypto.randomBytes(6).toString('hex');
+
+const due = (e) => Math.max(0, (e.agreed || 0) - (e.paid || 0) - (e.advance || 0));
+
+// ---------- contractor matching ----------
+function sameName(a, b) {
+  if (!a || !b) return false;
+  const na = P.norm(a), nb = P.norm(b);
+  return na === nb || (P.skel(na) === P.skel(nb) && P.skel(na).length >= 2);
+}
+function knownContractors(w) {
+  const seen = new Map();
+  for (const e of w.entries) if (!seen.has(P.norm(e.contractor))) seen.set(P.norm(e.contractor), e.contractor);
+  return [...seen.values()];
+}
+function resolveContractor(w, name) {
+  if (!name) return null;
+  return knownContractors(w).find((c) => sameName(c, name)) || name;
+}
+function mentionedContractor(w, toks) {
+  for (const c of knownContractors(w)) if (toks.some((t) => sameName(t.orig, c))) return c;
+  return null;
+}
+
+function summary(w, contractor) {
+  const es = w.entries.filter((e) => sameName(e.contractor, contractor));
+  const owed = es.filter((e) => due(e) > 0);
+  return {
+    contractor,
+    days: es.length,
+    dueDays: owed.length,
+    due: es.reduce((s, e) => s + due(e), 0),
+    since: owed.length ? owed.map((e) => e.date).sort()[0] : null,
+    verified: es.filter((e) => e.status === 'verified').length,
+    phone: es.map((e) => e.contractorPhone).find(Boolean) || null,
+  };
+}
+
+function workDaysLastYear(w) {
+  const cutoff = todayISO(-365);
+  const set = new Set([...(w.historicDays || []), ...w.entries.map((e) => e.date)].filter((d) => d >= cutoff));
+  return set.size;
+}
+
+// ---------- replies ----------
+const R = (hi, en, extra = {}) => ({ hi, en, ...extra });
+
+function readback(d) {
+  const parts = [dateHi(d.date)];
+  if (d.site) parts.push(d.site);
+  parts.push(`${d.contractor} ठेकेदार`);
+  if (d.work) parts.push(d.work);
+  parts.push(`${d.agreed} तय`);
+  parts.push(`${d.paid || 0} मिले`);
+  if (d.advance) parts.push(`${d.advance} एडवांस`);
+  parts.push(`${due(d)} बाकी`);
+  return R(`लिख लिया: ${parts.join(', ')}। सही है?`,
+    `Noted: ${dateEn(d.date)}, ${d.site ? d.site + ', ' : ''}contractor ${d.contractor}, ${d.work ? d.work + ', ' : ''}${d.agreed} agreed, ${d.paid || 0} paid, ${due(d)} due. Correct?`,
+    { card: { ...d, due: due(d), dateHi: dateHi(d.date) }, buttons: ['हाँ', 'बदलो'] });
+}
+
+const ASK = {
+  contractor: R('किस ठेकेदार के साथ काम किया?', 'Which contractor did you work for?'),
+  agreed: R('कितना तय हुआ था?', 'How much was agreed for the day?'),
+  paid: R('आज कितना मिला?', 'How much were you paid today?'),
+};
+
+function nextMissing(d) {
+  if (!d.contractor) return 'contractor';
+  if (d.agreed == null) return 'agreed';
+  if (d.paid == null && d.advance == null) return 'paid';
+  return null;
+}
+
+function continueDraft(w) {
+  const d = w.state.draft;
+  // a daily wage under 150 is usually a misheard "sau" (70 vs 700): check before anything else
+  if (d.agreed > 0 && d.agreed < 150 && !d.agreedChecked) {
+    w.state = { mode: 'ask_field', field: 'agreed_check', draft: d };
+    return R(`${d.agreed} या ${d.agreed * 10}? सही रकम बोलिए।`, `${d.agreed} or ${d.agreed * 10}? Say the right amount.`, { buttons: [String(d.agreed), String(d.agreed * 10)] });
+  }
+  const miss = nextMissing(d);
+  if (miss) { w.state = { mode: 'ask_field', field: miss, draft: d }; return ASK[miss]; }
+  if (d.paid == null) d.paid = 0;
+  w.state = { mode: 'confirm', draft: d };
+  return readback(d);
+}
+
+function applyCorrection(d, from, to) {
+  for (const f of ['agreed', 'paid', 'advance']) if (d[f] === from) { d[f] = to; return f; }
+  d.agreed = to; return 'agreed';
+}
+
+const HELP = R('ऐसे बोलिए: आज किस साइट पर, किस ठेकेदार के साथ काम किया, कितना तय हुआ और कितना मिला। जैसे: आज सेक्टर 62 पर पप्पू ठेकेदार के साथ शटरिंग किया, 700 तय था, 300 मिला।',
+  'Say where you worked, for which contractor, what was agreed and what you got. E.g. "Today at Sector 62 with contractor Pappu, shuttering, 700 agreed, 300 paid."');
+
+// ---------- main handler ----------
+function handle(w, text, opts = {}) {
+  const st = w.state || { mode: 'idle' };
+  const raw = (text || '').trim();
+  if (!raw) return R('आवाज़ साफ़ नहीं आई। फ़ोन मुँह के पास रखकर दोबारा बोलिए।', 'I could not hear that clearly. Hold the phone closer and say it again.');
+  const it = P.detectIntent(raw);
+
+  // A new question or a complete new note leaves any pending question behind.
+  const SWITCH = ['query_balance', 'query_days', 'dispute', 'delete_last', 'help'];
+  if ((st.mode === 'ask_field' || st.mode === 'confirm') && SWITCH.includes(it.intent)) { w.state = { mode: 'idle' }; return handle(w, raw, opts); }
+  if (st.mode === 'ask_field' && it.intent === 'log_work') {
+    const p = P.parseWork(raw);
+    if (p.contractor && p.agreed != null) return startDraft(w, raw, p, opts);
+  }
+
+  // --- modes that expect a specific answer ---
+  if (st.mode === 'ask_field') {
+    const d = st.draft;
+    if (st.field === 'contractor') {
+      const bad = new Set([...P.V.stop, ...P.V.thekedar, ...P.V.yes, ...P.V.no]);
+      const name = P.parseWork(raw).contractor || (it.intent === 'yes' || it.intent === 'no' ? null : it.toks.map((t) => t.orig).find((o) => !bad.has(P.norm(o)) && !/^\d+$/.test(o)));
+      if (name) { d.contractor = resolveContractor(w, name); w.state.draft = d; return continueDraft(w); }
+      return ASK.contractor;
+    }
+    const nums = P.findNumbers(it.toks);
+    if (nums.length) {
+      if (st.field === 'agreed_check') { d.agreed = nums[0].value; d.agreedChecked = true; }
+      else d[st.field] = nums[0].value;
+      if (st.field === 'paid' && nums[1]) d.advance = null;
+      w.state.draft = d;
+      return continueDraft(w);
+    }
+    if (st.field === 'paid' && (it.intent === 'no' || /कुछ नहीं|kuch nahi/i.test(raw))) { d.paid = 0; return continueDraft(w); }
+    if (st.field === 'agreed_check' && it.intent === 'yes') { d.agreedChecked = true; return continueDraft(w); }
+    if (it.intent !== 'log_work') return ASK[st.field] || HELP;
+  }
+
+  if (st.mode === 'confirm') {
+    const d = st.draft;
+    if (it.intent === 'yes') {
+      const entry = { id: id(), ...d, due: undefined, status: 'worker', createdAt: new Date().toISOString(), transcript: d.transcript, audio: d.audio || null };
+      delete entry.due; delete entry.agreedChecked;
+      w.entries.push(entry);
+      w.state = { mode: 'offer_send', entryId: entry.id };
+      return R(`सेव हो गया। ${entry.contractor} ठेकेदार को पुष्टि के लिए भेजूँ?`, `Saved. Shall I send it to ${entry.contractor} to confirm?`,
+        { saved: entry, buttons: ['हाँ', 'नहीं'] });
+    }
+    if (it.intent === 'correct') { applyCorrection(d, it.from, it.to); d.agreedChecked = true; w.state.draft = d; return continueDraft(w); }
+    if (it.intent === 'log_work') {
+      const p = P.parseWork(raw);
+      // a fresh full note replaces the draft; a partial one corrects it
+      if (p.contractor && p.agreed != null) return startDraft(w, raw, p, opts);
+      for (const f of ['site', 'work', 'agreed', 'paid', 'advance']) if (p[f] != null) d[f] = p[f];
+      if (p.contractor) d.contractor = resolveContractor(w, p.contractor);
+      d.agreedChecked = true;
+      w.state.draft = d;
+      return continueDraft(w);
+    }
+    if (it.intent === 'no') return R('क्या बदलना है? जैसे बोलिए: "सात सौ नहीं, छह सौ"।', 'What should change? For example: "not seven hundred, six hundred".');
+  }
+
+  if (st.mode === 'offer_send') {
+    const e = w.entries.find((x) => x.id === st.entryId);
+    if (it.intent === 'yes' && e) {
+      w.state = { mode: 'idle' };
+      return R(`लिंक तैयार है। "व्हाट्सऐप पर भेजें" दबाइए। ${e.contractor} ठेकेदार "हाँ" बोलेंगे तो एंट्री पक्की हो जाएगी।`,
+        `Link ready. Tap "Send on WhatsApp". When ${e.contractor} says "yes", the entry becomes verified.`,
+        { share: { entryId: e.id, contractor: e.contractor } });
+    }
+    if (it.intent === 'no') { w.state = { mode: 'idle' }; return R('ठीक है। आपकी एंट्री आपके पास सुरक्षित है।', 'Okay. Your entry is safely saved with you.'); }
+    w.state = { mode: 'idle' };
+  }
+
+  if (st.mode === 'offer_dispute') {
+    if (it.intent === 'yes') {
+      w.state = { mode: 'idle' };
+      const s = summary(w, st.contractor);
+      return R(`हिसाब तैयार है: ${s.dueDays} दिन, ${rs(s.due)} रुपये बाकी। इसे इंडिया लेबरलाइन या लेबर ऑफिस को दिखा सकते हैं।`,
+        `Record ready: ${s.dueDays} days, Rs ${rs(s.due)} due. You can show it to India Labourline or the labour office.`,
+        { record: { contractor: st.contractor } });
+    }
+    if (it.intent === 'no') { w.state = { mode: 'idle' }; return R('ठीक है।', 'Okay.'); }
+    w.state = { mode: 'idle' };
+  }
+
+  if (st.mode === 'offer_delete') {
+    w.state = { mode: 'idle' };
+    if (it.intent === 'yes') { const e = w.entries.pop(); return R(`पिछली एंट्री (${dateHi(e.date)}, ${e.contractor}) हटा दी।`, `Deleted the last entry (${dateEn(e.date)}, ${e.contractor}).`); }
+    return R('ठीक है, कुछ नहीं हटाया।', 'Okay, nothing deleted.');
+  }
+
+  // --- idle ---
+  switch (it.intent) {
+    case 'log_work': return startDraft(w, raw, P.parseWork(raw), opts);
+    case 'correct': return R('अभी कोई एंट्री खुली नहीं है। पूरा बताइए: किसके साथ काम किया, कितना तय, कितना मिला।', 'No entry is open. Please say the full note.');
+    case 'query_balance': {
+      const c = mentionedContractor(w, it.toks);
+      if (c) {
+        const s = summary(w, c);
+        if (!s.due) return R(`${c} ठेकेदार पर कुछ बाकी नहीं है।`, `Nothing is due from ${c}.`);
+        return R(`${c} ठेकेदार पर ${s.dueDays} दिन का ${rs(s.due)} रुपये बाकी है, ${dateHi(s.since)} से।`, `${c} owes Rs ${rs(s.due)} for ${s.dueDays} days, since ${dateEn(s.since)}.`, { balance: [s] });
+      }
+      const all = knownContractors(w).map((x) => summary(w, x)).filter((s) => s.due > 0);
+      if (!all.length) return R('किसी ठेकेदार पर कुछ बाकी नहीं है।', 'Nothing is due from any contractor.');
+      const total = all.reduce((a, s) => a + s.due, 0);
+      return R(`कुल ${rs(total)} रुपये बाकी है। ${all.map((s) => `${s.contractor} पर ${rs(s.due)}`).join(', ')}।`,
+        `Total due Rs ${rs(total)}. ${all.map((s) => `${s.contractor}: ${rs(s.due)}`).join(', ')}.`, { balance: all });
+    }
+    case 'query_days': {
+      const n = workDaysLastYear(w);
+      const left = Math.max(0, 90 - n);
+      return R(left ? `इस साल ${n} दिन दर्ज हैं। ${left} दिन और, फिर लेबर कार्ड के लिए आवेदन कर सकते हैं।` : `इस साल ${n} दिन दर्ज हैं। आप लेबर कार्ड के लिए आवेदन कर सकते हैं।`,
+        left ? `${n} work days recorded this year. ${left} more and you can apply for the labour card.` : `${n} work days recorded this year. You can apply for the labour card.`, { days: n });
+    }
+    case 'dispute': {
+      const c = mentionedContractor(w, it.toks) || knownContractors(w).map((x) => summary(w, x)).sort((a, b) => b.due - a.due)[0]?.contractor;
+      if (!c) return R('अभी कोई बकाया दर्ज नहीं है।', 'No dues are recorded yet.');
+      const s = summary(w, c);
+      w.state = { mode: 'offer_dispute', contractor: c };
+      return R(`मैं ${c} ठेकेदार का पूरा हिसाब बना देता हूँ: ${s.dueDays} दिन, ${rs(s.due)} रुपये बाकी। बनाऊँ?`,
+        `I'll prepare the full record for ${c}: ${s.dueDays} days, Rs ${rs(s.due)} due. Shall I?`, { buttons: ['हाँ', 'नहीं'] });
+    }
+    case 'delete_last': {
+      const e = w.entries[w.entries.length - 1];
+      if (!e) return R('हटाने के लिए कोई एंट्री नहीं है।', 'There is no entry to delete.');
+      w.state = { mode: 'offer_delete' };
+      return R(`${dateHi(e.date)} की ${e.contractor} वाली एंट्री हटाऊँ?`, `Delete the ${dateEn(e.date)} entry for ${e.contractor}?`, { buttons: ['हाँ', 'नहीं'] });
+    }
+    case 'yes': case 'no': return R('ठीक है।', 'Okay.');
+    default: return HELP;
+  }
+}
+
+function startDraft(w, raw, p, opts) {
+  const d = {
+    date: todayISO(p.dayOffset || 0),
+    contractor: resolveContractor(w, p.contractor),
+    site: p.site, work: p.work, agreed: p.agreed, paid: p.paid, advance: p.advance,
+    transcript: raw, audio: opts.audio || null,
+  };
+  // same contractor as before: reuse known site / work if not said
+  const prev = d.contractor && [...w.entries].reverse().find((e) => sameName(e.contractor, d.contractor));
+  if (prev) { d.site = d.site || prev.site; d.work = d.work || prev.work; }
+  w.state = { mode: 'ask_field', draft: d };
+  return continueDraft(w);
+}
+
+function contractorRespond(w, entryId, text) {
+  const e = w.entries.find((x) => x.id === entryId);
+  if (!e) return { error: 'not found' };
+  const it = P.detectIntent(text || '');
+  if (it.intent === 'yes') {
+    e.status = 'verified'; e.contractorReply = text; e.confirmedAt = new Date().toISOString();
+    w.notifications.push({ id: id(), hi: `${e.contractor} ठेकेदार ने ${dateHi(e.date)} की एंट्री की पुष्टि की।`, en: `${e.contractor} confirmed the ${dateEn(e.date)} entry.` });
+    return R('धन्यवाद, पुष्टि हो गई।', 'Thank you, confirmed.', { status: 'verified' });
+  }
+  if (it.intent === 'no' || it.intent === 'correct') {
+    e.status = 'disputed'; e.contractorReply = text; e.confirmedAt = new Date().toISOString();
+    w.notifications.push({ id: id(), hi: `${e.contractor} ठेकेदार ने ${dateHi(e.date)} की एंट्री से असहमति जताई। उनकी आवाज़ एंट्री के साथ रखी गई है।`, en: `${e.contractor} disagreed with the ${dateEn(e.date)} entry. Their reply is kept with the entry.` });
+    return R('आपका जवाब दर्ज हो गया।', 'Your reply has been recorded.', { status: 'disputed' });
+  }
+  return R('कृपया "हाँ, सही है" या "नहीं" बोलिए।', 'Please say "yes, correct" or "no".');
+}
+
+module.exports = { handle, contractorRespond, summary, knownContractors, due, todayISO, dateHi, dateEn, workDaysLastYear, rs };
+
+window.__dihadi['dialog']=module.exports;})();
+// Browser-only backend for the hosted demo: the same parser and dialogue engine
+// as server.js, with data kept in this browser (localStorage) instead of a server.
+'use strict';
+(function () {
+  const D = window.__dihadi.dialog;
+  const KEY = 'dihadi-diary-demo-v1';
+  const audioStore = {}; // spoken audio for this session only (too large for localStorage)
+
+  function seed() {
+    const entries = [];
+    const days = [];
+    for (let off = -1; days.length < 11; off--) {
+      const iso = D.todayISO(off);
+      if (new Date(iso + 'T00:00:00Z').getUTCDay() !== 0) days.push(iso);
+    }
+    days.reverse();
+    for (const date of days.slice(0, 3)) {
+      entries.push({ id: `seed-r-${date}`, date, contractor: 'राजू', site: 'गोल्फ़ रोड', work: 'प्लास्टर', agreed: 650, paid: 650, advance: null, status: 'verified', transcript: 'राजू ठेकेदार के यहाँ प्लास्टर किया 650 तय था 650 मिला', createdAt: date + 'T19:00:00+05:30' });
+    }
+    days.slice(3).forEach((date, i) => {
+      entries.push({ id: `seed-p-${date}`, date, contractor: 'पप्पू', site: 'सेक्टर 62', work: 'शटरिंग', agreed: 700, paid: 300, advance: null, status: i < 2 ? 'verified' : 'worker', transcript: 'सेक्टर 62 वाली साइट पे पप्पू ठेकेदार के साथ शटरिंग किया 700 तय था 300 मिला', createdAt: date + 'T19:30:00+05:30', contractorPhone: '98XXXXXX21' });
+    });
+    const historicDays = [];
+    for (let off = -40; historicDays.length < 62; off -= 3) historicDays.push(D.todayISO(off));
+    return { worker: { name: 'रमेश', nameEn: 'Ramesh', entries, historicDays, state: { mode: 'idle' }, notifications: [] } };
+  }
+
+  let db;
+  function load() { try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; } if (!db || !db.worker) { db = seed(); save(); } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* storage blocked: keep in memory */ } }
+  load();
+  const W = () => db.worker;
+
+  function publicState() {
+    const w = W();
+    const contractors = D.knownContractors(w).map((c) => D.summary(w, c)).map((s) => ({ ...s, sinceHi: s.since ? D.dateHi(s.since) : null }));
+    return {
+      worker: { name: w.name, nameEn: w.nameEn },
+      mode: (w.state || {}).mode || 'idle',
+      entries: [...w.entries].sort((a, b) => (a.date < b.date ? 1 : -1)).map((e) => ({ ...e, due: D.due(e), dateHi: D.dateHi(e.date), dateEn: D.dateEn(e.date) })),
+      contractors,
+      workDays: D.workDaysLastYear(w),
+      totalDue: contractors.reduce((s, c) => s + c.due, 0),
+    };
+  }
+
+  function saveAudio(dataUrl) {
+    if (!dataUrl || typeof dataUrl !== 'string' || !/^data:audio\//.test(dataUrl)) return null;
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    audioStore[name] = dataUrl;
+    return name;
+  }
+
+  // Same routes as server.js, answered in the browser.
+  window.dihadiApi = async function (path, body) {
+    let m;
+    if (path === '/api/state') return publicState();
+    if (path === '/api/message') {
+      const reply = D.handle(W(), String((body && body.text) || '').slice(0, 600), { audio: saveAudio(body && body.audio) });
+      save();
+      return { reply, state: publicState() };
+    }
+    if (path === '/api/notifications') { const n = W().notifications.splice(0); if (n.length) save(); return n; }
+    if ((m = path.match(/^\/api\/entry\/([^/]+)\/respond$/))) {
+      const out = D.contractorRespond(W(), m[1], String((body && body.text) || '').slice(0, 300));
+      if (!out.error) save();
+      return out;
+    }
+    if ((m = path.match(/^\/api\/entry\/([^/]+)$/))) {
+      const e = W().entries.find((x) => x.id === m[1]);
+      if (!e) return { error: 'not found' };
+      return { ...e, due: D.due(e), dateHi: D.dateHi(e.date), dateEn: D.dateEn(e.date), worker: W().name };
+    }
+    if (path === '/api/reset') { db = seed(); save(); return publicState(); }
+    throw new Error('unknown route ' + path);
+  };
+  window.dihadiAudioUrl = (name) => audioStore[name] || '';
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  window.dihadiRecordHtml = function (param) {
+    const w = W();
+    const c = D.knownContractors(w).find((x) => x === param) || param;
+    const es = w.entries.filter((e) => e.contractor === c).sort((a, b) => (a.date > b.date ? 1 : -1));
+    const s = D.summary(w, c);
+    const status = (e) => (e.status === 'verified' ? 'Verified by contractor / ठेकेदार द्वारा पुष्ट' : e.status === 'disputed' ? 'Disputed by contractor / ठेकेदार असहमत' : 'Worker entry / मज़दूर की एंट्री');
+    const rows = es.map((e) => `<tr><td>${esc(D.dateEn(e.date))}<br><small>${esc(D.dateHi(e.date))}</small></td><td>${esc(e.site || '-')}</td><td>${esc(e.work || '-')}</td><td>₹${D.rs(e.agreed)}</td><td>₹${D.rs((e.paid || 0) + (e.advance || 0))}</td><td><b>₹${D.rs(D.due(e))}</b></td><td>${esc(status(e))}</td><td>${e.audio && audioStore[e.audio] ? `<audio controls preload="none" src="${audioStore[e.audio]}"></audio>` : '<small>transcript</small>'}<br><small>${esc(e.createdAt ? e.createdAt.slice(0, 16).replace('T', ' ') : '')}</small></td></tr>`).join('');
+    return `<h1>Dihadi Diary · Wage record / मज़दूरी का हिसाब</h1>
+<p>Worker / मज़दूर: <b>${esc(w.name)} (${esc(w.nameEn)})</b> · Contractor / ठेकेदार: <b>${esc(c)}</b>${s.phone ? ` · Phone: ${esc(s.phone)}` : ''}</p>
+<p>Prepared / तैयार: ${esc(D.dateEn(D.todayISO()))} ${new Date().getFullYear()} · ${s.days} days recorded, ${s.verified} confirmed by the contractor's voice.</p>
+<div class="rtable"><table><tr><th>Date</th><th>Site</th><th>Work</th><th>Agreed</th><th>Paid</th><th>Due</th><th>Status</th><th>Evidence</th></tr>${rows}</table></div>
+<p class="tot">Total due / कुल बकाया: <b>₹${D.rs(s.due)}</b> for ${s.dueDays} days${s.since ? ` since ${esc(D.dateEn(s.since))}` : ''}.</p>
+<p class="note">Each entry was spoken by the worker on the day and saved with a timestamp. "Verified" entries were also confirmed by the contractor by voice. This is a record to support mediation (for example through India Labourline or the labour office), not a legal certificate.</p>`;
+  };
+})();
+
+</script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const msgs = $('#msgs');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let speaking = true;
+let state = null;
+let busy = false;
+
+// ---------- speech out ----------
+let hiVoice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  hiVoice = vs.find((v) => v.lang === 'hi-IN' && /google/i.test(v.name)) || vs.find((v) => v.lang === 'hi-IN') || vs.find((v) => /^hi/.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  if (!speaking || !('speechSynthesis' in window) || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/₹/g, ''));
+  u.lang = 'hi-IN'; if (hiVoice) u.voice = hiVoice; u.rate = 0.98;
+  speechSynthesis.speak(u);
+}
+
+// ---------- chat rendering ----------
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const rs = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+function addMe(text) {
+  const d = document.createElement('div');
+  d.className = 'msg me';
+  d.innerHTML = esc(text) + '<div class="meta">🎙 आपने कहा · you said</div>';
+  msgs.appendChild(d); scroll();
+}
+
+function addBot(r, opts = {}) {
+  const d = document.createElement('div');
+  d.className = 'msg bot';
+  let html = `<div class="hi">${esc(r.hi)}</div>${r.en ? `<div class="en">${esc(r.en)}</div>` : ''}`;
+  if (r.card) {
+    const c = r.card;
+    html += `<div class="card">
+      <span class="k">तारीख़</span><span>${esc(c.dateHi || c.date)}</span>
+      <span class="k">ठेकेदार</span><span>${esc(c.contractor)}</span>
+      ${c.site ? `<span class="k">साइट</span><span>${esc(c.site)}</span>` : ''}
+      ${c.work ? `<span class="k">काम</span><span>${esc(c.work)}</span>` : ''}
+      <span class="k">तय</span><span>${rs(c.agreed)}</span>
+      <span class="k">मिला</span><span>${rs((c.paid || 0) + (c.advance || 0))}${c.advance ? ' (एडवांस)' : ''}</span>
+      <span class="k">बाकी</span><span class="due">${rs(c.due)}</span></div>`;
+  }
+  if (r.share) {
+    const url = `${location.href.split('#')[0]}#c/${r.share.entryId}`;
+    const wa = 'https://wa.me/?text=' + encodeURIComponent(`${state?.worker?.name || ''} ने आपके साथ काम की एंट्री भेजी है। सुनकर "हाँ" बोलें: ${url}`);
+    html += `<div><a class="action primary" href="${wa}" target="_blank" rel="noopener">व्हाट्सऐप पर भेजें</a><a class="action" href="#c/${esc(r.share.entryId)}">ठेकेदार का पेज (डेमो)</a></div>`;
+  }
+  if (r.record) html += `<div><a class="action primary" href="#record/${encodeURIComponent(r.record.contractor)}">हिसाब देखें / प्रिंट</a></div>`;
+  if (r.buttons) html += `<div class="quick">${r.buttons.map((b) => `<button data-say="${esc(b)}">${esc(b)}</button>`).join('')}</div>`;
+  d.innerHTML = html + '<button class="replay" title="दोबारा सुनें / Replay">🔊</button>';
+  d.querySelector('.replay').onclick = () => say(r.hi);
+  d.querySelectorAll('[data-say]').forEach((b) => (b.onclick = () => send(b.dataset.say)));
+  msgs.appendChild(d); scroll();
+  if (!opts.silent) say(r.hi);
+}
+function scroll() { const p = $('#chat'); requestAnimationFrame(() => (p.scrollTop = p.scrollHeight)); }
+
+// ---------- state / ledger ----------
+function renderState(s) {
+  state = s;
+  $('#workerName').textContent = `${s.worker.name} · ${s.worker.nameEn}`;
+  $('#statDue').textContent = rs(s.totalDue);
+  $('#statDays').textContent = s.workDays;
+  const byC = {};
+  for (const e of s.entries) (byC[e.contractor] ||= []).push(e);
+  const statusTxt = { verified: 'पक्की ✓ Verified', worker: 'मेरी एंट्री · Worker', disputed: 'असहमत · Disputed' };
+  $('#ledgerBody').innerHTML = s.contractors.sort((a, b) => b.due - a.due).map((c) => `
+    <div class="lcard">
+      <h3><span>${esc(c.contractor)} ठेकेदार</span><span class="amt ${c.due ? '' : 'zero'}">${c.due ? rs(c.due) + ' बाकी' : 'हिसाब साफ़'}</span></h3>
+      <div class="small">${c.days} दिन · ${c.verified} पक्की (ठेकेदार की आवाज़ से) ${c.sinceHi ? '· ' + esc(c.sinceHi) + ' से बाकी' : ''}</div>
+      ${(byC[c.contractor] || []).map((e) => `
+        <div class="entry"><span>${esc(e.dateHi)} · ${esc(e.site || '')} ${e.work ? '· ' + esc(e.work) : ''}</span><span class="pill ${e.status}">${statusTxt[e.status] || ''}</span>
+          <span class="sub2">तय ${rs(e.agreed)} · मिला ${rs((e.paid || 0) + (e.advance || 0))} · बाकी ${rs(e.due)}</span>
+          ${e.audio ? `<audio controls preload="none" src="${window.dihadiAudioUrl(e.audio)}"></audio>` : ''}
+        </div>`).join('')}
+      ${c.due ? `<a class="reclink" href="#record/${encodeURIComponent(c.contractor)}">पूरा हिसाब / Full record →</a>` : ''}
+    </div>`).join('') || '<p>अभी कोई एंट्री नहीं।</p>';
+}
+
+async function api(path, body) {
+  return window.dihadiApi(path, body);
+}
+
+async function send(text, audio) {
+  if (busy) return;
+  busy = true; $('#mic').classList.add('busy');
+  addMe(text || '…');
+  try {
+    const out = await api('/api/message', { text, audio });
+    renderState(out.state);
+    addBot(out.reply);
+  } catch (e) {
+    addBot({ hi: 'सर्वर से जुड़ नहीं पाया। इंटरनेट देखें।', en: 'Could not reach the server.' });
+  } finally { busy = false; $('#mic').classList.remove('busy'); }
+}
+
+// ---------- speech in ----------
+let rec = null, listening = false, finalText = '', mediaRec = null, chunks = [], stream = null;
+
+async function startAudioCapture() {
+  try {
+    stream = stream || await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    mediaRec = new MediaRecorder(stream);
+    mediaRec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    mediaRec.start();
+  } catch { mediaRec = null; }
+}
+function stopAudioCapture() {
+  return new Promise((resolve) => {
+    if (!mediaRec || mediaRec.state === 'inactive') return resolve(null);
+    mediaRec.onstop = () => {
+      const blob = new Blob(chunks, { type: mediaRec.mimeType || 'audio/webm' });
+      if (blob.size < 800) return resolve(null);
+      const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.readAsDataURL(blob);
+    };
+    mediaRec.stop();
+  });
+}
+
+function startListening() {
+  if (!SR) { $('#typeInput').focus(); return; }
+  if (listening) { rec.stop(); return; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  rec = new SR();
+  rec.lang = $('#lang').value; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  finalText = '';
+  rec.onstart = () => { listening = true; $('#mic').classList.add('listening'); $('#interim').hidden = false; $('#interim').textContent = 'सुन रहा हूँ… · listening'; };
+  rec.onresult = (e) => {
+    let interim = ''; finalText = '';
+    for (const r of e.results) { if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+    $('#interim').textContent = finalText || interim;
+  };
+  rec.onerror = (e) => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') addBot({ hi: 'यहाँ माइक नहीं चल रहा। नीचे लिखिए या कोई उदाहरण दबाइए। Chrome में अनुमति दें तो आवाज़ चलेगी।', en: 'The microphone is blocked here. Type below or tap an example. In Chrome, allow the microphone to use voice.' }, { silent: true });
+    else if (e.error === 'no-speech') addBot({ hi: 'आवाज़ नहीं आई। फ़ोन मुँह के पास रखकर दोबारा बोलिए।', en: 'No speech heard. Hold the phone closer and try again.' });
+    else if (e.error === 'network') addBot({ hi: 'आवाज़ पहचानने के लिए इंटरनेट चाहिए। नीचे टाइप भी कर सकते हैं।', en: 'Speech recognition needs internet. You can also type.' });
+  };
+  rec.onend = async () => {
+    listening = false; $('#mic').classList.remove('listening');
+    const audio = await stopAudioCapture();
+    $('#interim').hidden = true;
+    if (finalText.trim()) send(finalText.trim(), audio);
+  };
+  startAudioCapture().then(() => { try { rec.start(); } catch (err) { addBot({ hi: 'माइक शुरू नहीं हुआ। नीचे लिखिए।', en: 'Could not start the microphone. Please type below.' }, { silent: true }); } });
+}
+
+// ---------- notifications from contractor page ----------
+setInterval(async () => {
+  try {
+    const n = await api('/api/notifications');
+    if (n.length) { for (const x of n) addBot(x); renderState(await api('/api/state')); }
+  } catch {}
+}, 4000);
+
+// ---------- wiring ----------
+$('#mic').onclick = startListening;
+document.querySelectorAll('[data-ex]').forEach((b) => (b.onclick = () => send(b.dataset.ex)));
+$('#typeForm').onsubmit = (e) => { e.preventDefault(); const v = $('#typeInput').value.trim(); if (v) { send(v); $('#typeInput').value = ''; } };
+$('#enToggle').onclick = () => { document.body.classList.toggle('show-en'); $('#enToggle').classList.toggle('on'); };
+$('#menuBtn').onclick = () => { $('#menu').hidden = !$('#menu').hidden; };
+$('#speakToggle').onchange = (e) => { speaking = e.target.checked; if (!speaking) speechSynthesis.cancel(); };
+$('#resetBtn').onclick = async () => { renderState(await api('/api/reset', {})); msgs.innerHTML = ''; greet(); $('#menu').hidden = true; };
+document.querySelectorAll('.tab').forEach((t) => (t.onclick = () => {
+  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === t.dataset.tab));
+}));
+if (!SR) $('#unsupported').hidden = false;
+
+function greet() {
+  addBot({ hi: `नमस्ते ${state?.worker?.name || ''}! मैं दिहाड़ी डायरी हूँ। रोज़ शाम बताइए: आज कहाँ काम किया, किसके साथ, कितना तय हुआ, कितना मिला। बोलने के लिए नीचे का बटन दबाइए।`,
+    en: 'Hi! I am Dihadi Diary. Every evening tell me where you worked, for whom, what was agreed and what you got. Tap the button below to speak.' }, { silent: true });
+}
+
+(async () => {
+  renderState(await api('/api/state'));
+  if (new URLSearchParams(location.search).has('en')) { document.body.classList.add('show-en'); $('#enToggle').classList.add('on'); }
+  greet();
+})();
+
+</script>
+<script>
+
+
+let id = null;
+
+const crs = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+let entry = null;
+function csay(t) { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; const v = speechSynthesis.getVoices().find((x) => x.lang === 'hi-IN'); if (v) u.voice = v; speechSynthesis.speak(u); }
+function spoken(e) { return `${e.worker} ने लिखा है: ${e.dateHi} को ${e.site ? e.site + ' पर ' : ''}आपके साथ ${e.work || 'काम'} किया, ${e.agreed} तय था, ${(e.paid || 0) + (e.advance || 0)} दिए, ${e.due} बाकी। क्या यह सही है?`; }
+async function load() {
+  entry = await window.dihadiApi('/api/entry/' + id);
+  if (entry.error) { entry = null; $('#c_details').textContent = 'एंट्री नहीं मिली · Entry not found'; return; }
+  $('#c_head').textContent = `${entry.contractor} जी, ${entry.worker} ने एंट्री भेजी है`;
+  $('#c_details').innerHTML = `📅 ${entry.dateHi}<br>📍 ${entry.site || '-'} · ${entry.work || ''}<br>तय: <b>${crs(entry.agreed)}</b> · दिए: <b>${rs((entry.paid || 0) + (entry.advance || 0))}</b><br>बाकी: <b style="color:#c2412d">${crs(entry.due)}</b>` +
+    (entry.status !== 'worker' ? `<br><br><b>${entry.status === 'verified' ? 'पहले ही पुष्टि हो चुकी है ✓' : 'आपने असहमति दर्ज की है'}</b>` : '');
+}
+async function respond(text) {
+  $('#c_interim').textContent = '🎙 ' + text;
+  const out = await window.dihadiApi(`/api/entry/${id}/respond`, { text });
+  $('#c_result').textContent = out.hi + ' · ' + out.en;
+  $('#c_result').style.color = out.status === 'verified' ? '#2f7d4a' : out.status === 'disputed' ? '#c2412d' : '#1d231f';
+  csay(out.hi); load();
+}
+$('#c_mic').onclick = () => {
+  if (!SR) { alert('Chrome में खोलें · Open in Chrome'); return; }
+  speechSynthesis.cancel();
+  const rec = new SR(); rec.lang = 'hi-IN'; rec.interimResults = true; let fin = '';
+  rec.onstart = () => { $('#c_mic').classList.add('listening'); $('#c_interim').textContent = 'सुन रहा हूँ…'; };
+  rec.onresult = (e) => { fin = ''; let it = ''; for (const r of e.results) { if (r.isFinal) fin += r[0].transcript; else it += r[0].transcript; } $('#c_interim').textContent = fin || it; };
+  rec.onend = () => { $('#c_mic').classList.remove('listening'); if (fin.trim()) respond(fin.trim()); };
+  rec.start();
+};
+document.querySelectorAll('#contractorView [data-t]').forEach((b) => (b.onclick = () => respond(b.dataset.t)));
+window.openContractor = (eid) => { id = eid; entry = null; $('#c_result').textContent = ''; $('#c_interim').textContent = ''; load().then(() => { if (entry) setTimeout(() => csay(spoken(entry)), 400); }); };
+
+
+(function(){
+  const app = document.getElementById('workerView'), cv = document.getElementById('contractorView'), rv = document.getElementById('recordView');
+  function route(){
+    const h = decodeURIComponent(location.hash.slice(1));
+    cv.hidden = rv.hidden = true;
+    if (h.startsWith('c/')) { cv.hidden = false; window.openContractor(h.slice(2)); }
+    else if (h.startsWith('record/')) { rv.hidden = false; document.getElementById('recBody').innerHTML = window.dihadiRecordHtml(h.slice(7)); }
+  }
+  window.addEventListener('hashchange', route);
+  document.querySelectorAll('[data-back]').forEach((b) => b.onclick = () => { history.length > 1 && location.hash ? history.back() : (location.hash = ''); });
+  route();
+})();
+</script>
+</body>
+</html>

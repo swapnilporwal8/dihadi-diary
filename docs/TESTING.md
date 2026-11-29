@@ -1,0 +1,38 @@
+# How to check it works
+
+## 1. Automated (no microphone)
+
+```bash
+npm test          # 42 tests: Devanagari + Roman Hinglish sentences, number words, corrections, full conversations
+docker compose up # must start with no .env; open http://localhost:3000
+```
+
+## 2. Your 10-minute microphone test (Chrome)
+
+Open http://localhost:3000/?en, allow the microphone, then ⋯ → Reset demo. Tap the mic and say each line; tick when it does the right thing.
+
+| # | Say | It should | ✓ |
+|---|---|---|---|
+| 1 | "आज सेक्टर 62 वाली साइट पे पप्पू ठेकेदार के साथ शटरिंग किया, सात सौ तय था, तीन सौ मिला" | Speak back "…700 तय, 300 मिले, 400 बाकी। सही है?" and show the card | |
+| 2 | "सात सौ नहीं, छह सौ" | Read back with 600 तय, 300 बाकी | |
+| 3 | "छह सौ नहीं, सात सौ" then "हाँ" | "सेव हो गया… भेजूँ?" | |
+| 4 | "हाँ" | Show "व्हाट्सऐप पर भेजें" and "ठेकेदार का पेज (डेमो)" | |
+| 5 | Open the contractor page, tap mic, say "हाँ, सही है" | "धन्यवाद, पुष्टि हो गई"; within 5 s Ramesh's tab says Pappu confirmed | |
+| 6 | "पप्पू पे कितना बाकी है?" | "9 दिन का 3,600 रुपये बाकी" | |
+| 7 | "लेबर कार्ड के लिए कितने दिन हुए?" | "इस साल 74 दिन…" | |
+| 8 | "पैसा नहीं मिल रहा" then "हाँ" | Offer, then a "हिसाब देखें / प्रिंट" button that opens the record | |
+| 9 | "कल राजू के यहाँ काम किया" | Ask "कितना तय हुआ था?" | |
+| 10 | Tap mic and say nothing | "आवाज़ नहीं आई…" | |
+
+All ten ticked: it works. If a line fails, note exactly what the app showed under "आपने कहा" (what it heard); that tells us whether it was the microphone or the understanding.
+
+## 3. Real-user test (the organisers ask for this)
+
+Give the laptop or phone to 2–3 people who do daily-wage or hourly work (a driver, house help, a security guard). Say only: "आज का काम और पैसा इसको बोल के बताओ।" Don't help. Record for each person:
+
+- Did they get a saved entry without help? (yes/no)
+- How many tries did it take?
+- What confused them?
+- One sentence they said about it (their words).
+
+Put the results in the pitch deck as "Early user test (n = 3)". It's small, but it's real.
