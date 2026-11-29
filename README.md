@@ -4,6 +4,10 @@ A voice-first wage diary for India's daily-wage workers. The worker says, in Hin
 
 Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (theme: Livelihoods / civic services).
 
+## Live demo
+
+**https://swapnilporwal8.github.io/dihadi-diary/** (open in Chrome, allow the microphone, tap the orange mic). It is the same parser and dialogue code as the Docker app, built into one page by `node web/build.js`, with the diary kept in your browser.
+
 ## Why voice
 
 Wage deals at labour chowks are spoken, never written. Many workers send voice notes but rarely type, least of all in Devanagari. When a contractor doesn't pay, the worker has no dates, sites or amounts to show. Dihadi records the deal the way it was made: by speaking.
@@ -54,7 +58,7 @@ reply (Hindi + English subtitle) ──► browser speechSynthesis (hi-IN) speak
 - `src/parser.js`: understanding of wage notes, questions, yes/no and corrections.
 - `src/dialog.js`: conversation logic, balances, labour-card day count, contractor confirmation.
 - `public/`: worker app (`index.html`, `app.js`), contractor confirmation page (`contractor.html`).
-- `test/`: 42 automated tests (`npm test`).
+- `test/`: 44 automated tests (`npm test`).
 
 ## Docs
 
@@ -68,7 +72,7 @@ reply (Hindi + English subtitle) ──► browser speechSynthesis (hi-IN) speak
 npm test
 ```
 
-42 tests cover Devanagari and Roman Hinglish sentences, Hindi number words, corrections, intents, and full conversations (log → correct → save → contractor confirms → balance → dispute record).
+44 tests cover Devanagari and Roman Hinglish sentences, Hindi number words, corrections, intents, and full conversations (log → correct → save → contractor confirms → balance → dispute record).
 
 ## Limits of this prototype (honest)
 
@@ -76,14 +80,6 @@ npm test
 - Speech recognition depends on Chrome's Web Speech API (Google servers). It is not available offline, and quality drops in heavy noise.
 - One demo worker, no login. A real product needs per-worker accounts (WhatsApp number), encryption and consent records.
 - A self-recorded entry supports mediation; it is not legal proof.
-
-## License
-
-MIT
-
-## Live demo
-
-**https://swapnilporwal8.github.io/dihadi-diary/** (open in Chrome, allow the microphone, tap the orange mic). It is the same parser and dialogue code as the Docker app, built into one page by `node web/build.js`, with the diary kept in your browser.
 
 ## Browser-only demo (no install)
 
