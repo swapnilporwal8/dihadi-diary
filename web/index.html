@@ -757,7 +757,7 @@ function contractorRespond(w, entryId, text) {
   }
   if (it.intent === 'no' || it.intent === 'correct') {
     e.status = 'disputed'; e.contractorReply = text; e.confirmedAt = new Date().toISOString();
-    w.notifications.push({ id: id(), hi: `${e.contractor} ठेकेदार ने ${dateHi(e.date)} की एंट्री से असहमति जताई। उनकी आवाज़ एंट्री के साथ रखी गई है।`, en: `${e.contractor} disagreed with the ${dateEn(e.date)} entry. Their reply is kept with the entry.` });
+    w.notifications.push({ id: id(), hi: `${e.contractor} ठेकेदार ने ${dateHi(e.date)} की एंट्री से असहमति जताई। उनका जवाब एंट्री के साथ रखा गया है।`, en: `${e.contractor} disagreed with the ${dateEn(e.date)} entry. Their reply is kept with the entry.` });
     return R('आपका जवाब दर्ज हो गया।', 'Your reply has been recorded.', { status: 'disputed' });
   }
   return R('कृपया "हाँ, सही है" या "नहीं" बोलिए।', 'Please say "yes, correct" or "no".');
