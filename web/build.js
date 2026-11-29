@@ -20,7 +20,8 @@ app = must(app, 'src="/api/audio/${esc(e.audio)}"', 'src="${window.dihadiAudioUr
 const index = R('public/index.html');
 const appBody = index.slice(index.indexOf('<div class="app">'), index.indexOf('<script src="/app.js">'));
 const ctl = R('public/contractor.html');
-let ctlBody = ctl.slice(ctl.indexOf('<div class="cbox">'), ctl.lastIndexOf('</div>\n  </div>\n<script>'));
+// include the cbox's own closing tag, or the views after it end up nested inside the contractor view
+let ctlBody = ctl.slice(ctl.indexOf('<div class="cbox">'), ctl.lastIndexOf('</div>\n  </div>\n<script>') + '</div>'.length);
 let ctlScript = ctl.slice(ctl.indexOf('<script>') + 8, ctl.lastIndexOf('</script>'));
 // scope the contractor page's element ids so they don't clash with the worker app
 for (const idn of ['head', 'details', 'mic', 'interim', 'result']) {
