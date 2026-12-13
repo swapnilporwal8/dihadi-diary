@@ -1,0 +1,17 @@
+{
+  "name": "Dihadi Diary · दिहाड़ी डायरी",
+  "short_name": "Dihadi Diary",
+  "description": "Record daily wages in Hindi by voice, sign the work agreement by voice, and review dues together.",
+  "lang": "hi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8ea",
+  "theme_color": "#862922",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
