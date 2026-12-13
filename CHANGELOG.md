@@ -1,3 +1,11 @@
+## 6.4-rc1 • 13 December 2026 • QA review only
+
+- Added a server-scoped account mode with restricted role views, per-operation checks, a separate account file, salted PIN verifiers and in-memory sessions.
+- Added two-stage complaint review, explicit assignment, escalation, reopening, persistent inboxes, payment confirmation and administrator demo profiles.
+- Closed gaps in malformed amounts, Hindi number and decline handling, reminder visibility, expired offers, first-device synchronization, cache isolation, offline HTML download and narrow-screen layout.
+- Added independent synthetic browser suites, permission and persistence regression checks and a dashboard benchmark.
+- Kept GitHub Pages as a single-browser demonstration. Production deployment and migration are blocked pending the checks in docs/DEPLOY.md.
+
 # Changelog
 
 ## 6.3 (13 Dec 2026), branch `release/v6.3`
