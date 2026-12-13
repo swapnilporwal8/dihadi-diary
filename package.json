@@ -1,11 +1,12 @@
 {
   "name": "dihadi-diary",
-  "version": "0.1.0",
-  "description": "Voice-first wage diary for daily-wage workers in India (Hindi / Hinglish).",
+  "version": "6.3.0",
+  "description": "Hindi voice-first wage diary and voice-signed work agreement for daily-wage workers and contractors in India.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "e2e": "python3 test/e2e/two_phone_e2e.py http://localhost:3000/"
   },
   "engines": {
     "node": ">=18"

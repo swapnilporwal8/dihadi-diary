@@ -1,5 +1,23 @@
 # How to check it works
 
+## v6.3 (current app)
+
+```bash
+npm test                                   # 59 Node tests, no dependencies:
+                                           #  - app/index.html engine + its System check (162 checks) in Node
+                                           #  - shared-book API (/api/book): seed, 409 on stale write, 413, schema, headers, path traversal
+                                           #  - Round 2 parser and dialogue tests
+DATA_DIR=/tmp/dd-e2e PORT=3000 node server.js &
+pip install playwright && python3 -m playwright install chromium
+npm run e2e                                # two phones in one browser, 41 checks
+```
+
+The end-to-end test opens separate phone-sized browser profiles against one server and checks: both sync; a typed note is read back with the right amounts and saved; it reaches the contractor's inbox and the approval shows as "पक्की" on the worker's phone; a voice agreement (typed Hindi rate) is read back with the minimum-wage warning, signed and accepted on the other phone; offline then online; reload; forgotten-PIN recovery (wrong code refused, new PIN works on another phone, old one stops); markup in a name is not executed; System check passes; layouts at 360, 390 and 1280 px have no sideways scroll; no console errors.
+
+Speech is not simulated in automated tests; the microphone fills the same text box the tests type into. For a real-voice run use the acceptance table in `docs/DEPLOY.md`.
+
+## Round 2 app (/v1)
+
 ## 1. Automated (no microphone)
 
 ```bash
