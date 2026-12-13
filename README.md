@@ -1,88 +1,75 @@
 # Dihadi Diary · दिहाड़ी डायरी
 
-A voice-first wage diary for India's daily-wage workers. The worker says, in Hindi or Hinglish, where he worked, for which contractor, what was agreed and what he was paid. Dihadi reads it back by voice, takes corrections by voice, and keeps a ledger that can become a dated record for a wage dispute. The contractor can confirm an entry by saying "haan", which turns it into a verified entry.
+A Hindi voice-first wage diary and voice-signed work agreement for daily-wage construction workers and their contractors. Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon.
 
-Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (theme: Livelihoods / civic services).
+The worker can speak but often cannot read. He signs the work agreement by saying "हाँ, मैं सहमत हूँ", speaks each day's work and pay in Hindi or Hinglish, hears it read back, and the contractor confirms it on his own phone. Unpaid wages past the agreed pay date are flagged on both phones, with a reminder, a complaint letter and helplines.
 
-## Live demo
-
-**https://swapnilporwal8.github.io/dihadi-diary/** (open in Chrome, allow the microphone, tap the orange mic). It is the same parser and dialogue code as the Docker app, built into one page by `node web/build.js`, with the diary kept in your browser.
-
-## Why voice
-
-Wage deals at labour chowks are spoken, never written. Many workers send voice notes but rarely type, least of all in Devanagari. When a contractor doesn't pay, the worker has no dates, sites or amounts to show. Dihadi records the deal the way it was made: by speaking.
+**Current version: 6.3** (see [CHANGELOG.md](CHANGELOG.md)). Branch `release/v6.3`.
 
 ## Run it (one command, no keys)
 
 ```bash
-docker compose up
+docker compose up        # or: node server.js   (Node 18+, no npm dependencies)
 ```
 
-Then open **http://localhost:3000 in Google Chrome** and allow the microphone.
+Open **http://localhost:3000** in Chrome. Every phone or tab that opens this server shares one book, so the worker's phone and the contractor's phone see each other's changes within about 3 seconds.
 
-- No API keys or `.env` file are needed. `.env.example` lists the only two settings (`PORT`, `DATA_DIR`).
-- Voice input and spoken replies use the browser's Web Speech API, so use **Chrome** (desktop or Android). Chrome's speech recognition needs an internet connection.
-- No microphone? Type the same sentence in the box at the bottom, or tap one of the example lines above it.
-- Without Docker: `node server.js` (Node 18+). There are no npm dependencies.
+- No API keys, no `.env` needed. `.env.example` lists the optional settings.
+- Chrome allows the microphone only on `https://` or `localhost`. For phones, put the server behind HTTPS: see [docs/DEPLOY.md](docs/DEPLOY.md).
+- Typing and buttons work everywhere voice does.
 
-## The core flow (try these lines)
+## Demo accounts (fictional)
 
-| Say | Dihadi replies |
-|---|---|
-| "आज सेक्टर 62 वाली साइट पे पप्पू ठेकेदार के साथ शटरिंग किया, 700 तय था, 300 मिला" | "लिख लिया: …, 700 तय, 300 मिले, 400 बाकी। सही है?" |
-| "सात सौ नहीं, छह सौ" | Reads the entry back with 600 |
-| "हाँ" | Saves it and offers to send it to the contractor |
-| "हाँ" | Gives a WhatsApp link; the contractor opens it, hears the entry and says "हाँ, सही है" → Verified |
-| "पप्पू पे कितना बाकी है?" | "पप्पू ठेकेदार पर 9 दिन का 3,600 रुपये बाकी है, … से" |
-| "लेबर कार्ड के लिए कितने दिन हुए?" | Work days in the last year, toward the 90 needed for a construction-worker (BOCW) card |
-| "पैसा नहीं मिल रहा" → "हाँ" | Builds a printable record (Hindi + English) for India Labourline or the labour office |
+| Name | Role | Phone | PIN | Code |
+|---|---|---|---|---|
+| रमेश Ramesh | worker | 9876543210 | 1234 | RMSH27 |
+| मोहन Mohan | worker | 9123456780 | 1234 | MHN38K |
+| आशा Asha | worker | 9765432108 | 1234 | ASHA52 |
+| सलीम Salim | worker | 9765432109 | 1234 | SALM86 |
+| पप्पू Pappu | contractor | 9811122233 | 1111 | PAPU42 |
+| राजू Raju | contractor | 9822233344 | 2222 | RAJU17 |
 
-It also handles a missing detail ("कितना तय हुआ था?"), a likely mishearing ("70 या 700?"), empty or unclear audio ("आवाज़ साफ़ नहीं आई…"), dates said as "कल" or "परसों", advances, and "पिछली एंट्री हटाओ" (delete, after a spoken "हाँ").
+Tap a name on the sign-in page to open a demo account, or "दोनों का डेमो देखें" to see both roles side by side.
 
-The demo starts with sample data for a worker named Ramesh (8 days with contractor Pappu, ₹700 agreed and ₹300 paid per day). Reset it from the ⋯ menu.
+## What it does
 
-## How it works
+- **Voice-signed work agreement (काम का करार):** rate, work, site, hours, daily or weekly pay, start date. Read aloud in Hindi; the worker signs by voice, the contractor accepts by voice or tap. Terms are sealed with a SHA-256 hash, so a silent change is caught. Printable / PDF copy.
+- **Daily entry by voice:** "आज पप्पू के साथ लोडिंग किया 300 मिले". The app fills the contractor and agreed rate from the agreement, asks for anything missing, reads it back, takes corrections ("700 नहीं 650"), and saves on "हाँ".
+- **Contractor confirms** on his phone (voice or tap): green "पक्की" or red "विवाद" stamp.
+- **Pay-date engine:** daily wages due the same evening, weekly by Saturday. Overdue amounts and days late on both phones.
+- **Minimum-wage check** against Delhi's notified rates (April 2025 reference, labelled).
+- **Cases:** reminder, complaint with payment proposals and plans, receipts, helplines (India Labourline, SAMADHAN).
+- **Crew view** for contractors: who is on site today, check-in / check-out, balances per worker.
+- **Spoken codes and numbers:** "पी ए पी यू 42" becomes PAPU42; or say the phone number.
+- **Sign-in:** phone + 4-digit PIN (by voice too), five-try lockout, forgotten-PIN recovery with phone + account code.
+- **System check** (top bar or menu): runs 162 logic checks on the real code, live.
+- Works offline for the worker; changes sync when the phone is back online. Installable on Android (Add to Home screen) when served over HTTPS.
+
+## How it is built
 
 ```
-Chrome mic ──► Web Speech API (hi-IN) ──► text (Devanagari or Roman Hinglish)
-            └► MediaRecorder ──► original voice clip, stored with the entry
-text ──► Node server ──► rule-based parser (src/parser.js)
-                         · Devanagari → Latin transliteration + consonant-skeleton matching
-                         · Hindi number words ("सात सौ पचास" = 750), corrections ("X नहीं Y")
-                     ──► dialogue state machine (src/dialog.js): ask missing field, read back, confirm
-                     ──► JSON store (data/db.json) + voice clips (data/audio)
-reply (Hindi + English subtitle) ──► browser speechSynthesis (hi-IN) speaks it
+app/index.html     the whole app in one file: UI, rule-based Hindi/Hinglish parser, dialogue engine,
+                   SHA-256 hash-chained ledger, store (accounts, agreements, links, cases), self-test
+server.js          Node http server (built-ins only): serves the app in shared mode and the shared book
+                   GET/POST /api/book (revision + tag, 409 on a stale write, phones merge or ask)
+app/sw.js          service worker (app shell offline), app/manifest.webmanifest (installable)
+public/, src/      the Round 2 single-worker app, still served at /v1
+docs/index.html    the same app for GitHub Pages (no server: one device, data in the browser)
 ```
 
-- `server.js`: HTTP server using only Node's built-in modules.
-- `src/parser.js`: understanding of wage notes, questions, yes/no and corrections.
-- `src/dialog.js`: conversation logic, balances, labour-card day count, contractor confirmation.
-- `public/`: worker app (`index.html`, `app.js`), contractor confirmation page (`contractor.html`).
-- `test/`: 44 automated tests (`npm test`).
-
-## Docs
-
-- `docs/DEMO_VIDEO_SCRIPT.md`: the 3-minute demo script.
-- `docs/TESTING.md`: microphone checklist and real-user test.
-- `docs/screenshots/`: screens from a real browser run.
+No LLM and no API key: understanding is a rule-based parser (number words like "साढ़े छह सौ" = 650, corrections, misheard amounts, hours not read as rupees). Voice uses Chrome's Web Speech API (hi-IN).
 
 ## Tests
 
 ```bash
-npm test
+npm test                 # 59 Node tests: the app's System check (162 checks) run in Node,
+                         # parser/dialogue tests, shared-book API and route tests
+npm run e2e              # two-phone browser test (needs python3 + playwright + Chrome; see docs/TESTING.md)
 ```
 
-44 tests cover Devanagari and Roman Hinglish sentences, Hindi number words, corrections, intents, and full conversations (log → correct → save → contractor confirms → balance → dispute record).
+## Limits (honest)
 
-## Limits of this prototype (honest)
-
-- Understanding is rule-based and tuned for Hindi / Hinglish wage notes. Other languages (Bhojpuri, Bengali, Odia) need a stronger Indic speech-to-text model such as Sarvam or Bhashini, which is the next step.
-- Speech recognition depends on Chrome's Web Speech API (Google servers). It is not available offline, and quality drops in heavy noise.
-- One demo worker, no login. A real product needs per-worker accounts (WhatsApp number), encryption and consent records.
-- A self-recorded entry supports mediation; it is not legal proof.
-
-## Browser-only demo (no install)
-
-`web/index.html` is the same app in a single file: the parser and dialogue engine run in the browser and the diary is kept in the browser's local storage. Open it in Chrome to try it without Docker or Node. Voice input needs Chrome, a working internet connection and microphone permission; typing works everywhere.
-
-Rebuild it after changing the app with `node web/build.js`.
+- **Demo-grade security in shared mode.** Every phone receives the whole book, including salted PIN hashes, and the lockout is enforced on the phone. Use fictional data only. A live service needs server-side accounts, per-user access rules and SMS OTP.
+- Minimum-wage rates are Delhi only, April 2025 reference.
+- Speech recognition depends on Chrome (needs internet); quality drops in heavy noise. Read-back and typing are the fallbacks.
+- Not a legal certificate or eSign: a record both sides confirmed, with a tamper-evident seal.
