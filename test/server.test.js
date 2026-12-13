@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-test-'));
+process.env.DEMO_SHARED = '1';
 process.env.DATA_DIR = dir;
 process.env.BOOK_MAX_BYTES = '200000';
 const { server } = require('../server');
