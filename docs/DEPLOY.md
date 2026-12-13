@@ -1,49 +1,28 @@
-# Deploy and final testing (v6.3)
+# Deployment and rollback • 6.4-rc1
 
-The two-phone demo needs the Node server (shared book) behind **HTTPS**, because Chrome on a phone only opens the microphone on `https://` (or `localhost`). Pick one.
+This is an undeployed test candidate. Use synthetic data on an isolated machine.
 
-## Option A: your laptop + a quick HTTPS tunnel (fastest at the venue)
+## Server
 
-1. Start the app: `docker compose up` (or `node server.js`). Check http://localhost:3000 opens.
-2. In a second terminal, open a temporary HTTPS address for it (Cloudflare quick tunnel, no account):
-   ```bash
-   npx cloudflared tunnel --url http://localhost:3000
-   ```
-   It prints an address like `https://something.trycloudflare.com`. Open that on both phones.
-3. The laptop must stay awake and online. Data lives in the `dihadi-data` Docker volume (or `./data`).
+The default command is `node server.js`. It binds to 127.0.0.1 on port 3000. Use `/?en=1` for English or `/` for Hindi. `/health` reports the server mode. `/demo` serves the independent browser demo. `/dihadi-diary-v6.html` downloads a standalone HTML copy with no server data.
 
-Note: this command was not run during testing (the test environment does not open public tunnels). If it fails, use option B, or `ngrok http 3000` if you have ngrok.
+| Environment variable | Behaviour |
+|---|---|
+| PORT, HOST | Listen on a specific port and interface. Keep the host local while testing. |
+| DATA_DIR | Defaults to data/. Keep outside any static public directory. Use a separate disposable directory per test. |
+| DIARY_ADMINS | A JSON object mapping reviewer names to private passphrases, each at least 16 characters. Names begin with a letter and contain 2–31 letters, digits, underscores or hyphens. Use separate identities. Restart to rotate credentials. No default reviewer password exists. |
+| BOOK_MAX_BYTES | Maximum serialized account file size, 4,000,000 bytes by default. Check available space and back up before raising it. |
+| TRUST_PROXY | Leave off. Only use with a trusted proxy that replaces forwarding headers. |
+| DEMO_SHARED | Only the value 1 enables the old unauthenticated local demo. Never expose it to other people. |
 
-## Option B: Render (free web service, permanent HTTPS address)
+The server runs a single writer. The scoped API accepts POST requests to /api/diary using JSON. Login returns a short-lived bearer token kept in page memory. Reload requires sign-in. The server derives the actor from the session and projects only the current role's data. Administrator views contain complained shifts. Contractors see only their linked entries. PINs are stored as salted scrypt verifiers. A one-minute attempt limit and 30-minute server session expiry are present. Polls do not extend session lifetime.
 
-1. https://render.com → New → Web Service → connect `swapnilporwal8/dihadi-diary`, branch `release/v6.3`.
-2. Runtime: **Docker** (uses the repo's Dockerfile). No build or start command needed.
-3. Environment: `TRUST_PROXY=1`. Nothing else; no keys.
-4. Deploy. Open the `https://….onrender.com` address on both phones.
+## Data separation and rollback
 
-On the free plan the disk is temporary: the shared book resets when the service restarts or sleeps (after about 15 minutes idle; the first visit then takes about a minute). Open it a few minutes before the demo. A paid plan with a disk mounted at `/app/data` keeps the book.
+Scoped data lives in accounts.json. Old demo book.json and db.json files remain separate and are never auto-imported. Browser-only demo data stays in that browser. Avoid mixing old and new origins in the same test. An existing offline device may have cached the old shell.
 
-## Option C: static hosting (one device only)
+Before any rollout, stop the process, make a protected backup of the entire data directory and test restoration in isolation. A damaged scoped file must be investigated before restart. Never reseed over it. For rollback, stop new writes and preserve the new data. Restore the matching prior build and its matching backup in a separate isolated environment. Do not expose the older whole-book endpoint or overwrite new records.
 
-`docs/index.html` (GitHub Pages: https://swapnilporwal8.github.io/dihadi-diary/) or Netlify drag-and-drop of `app/index.html` runs the full app with data kept in that browser. Both roles work on one phone ("दोनों का डेमो देखें"), but two phones do not sync.
+## Required before production
 
-## Final acceptance test (10 minutes, two Android phones with Chrome)
-
-Before you start: Settings → Text-to-speech → Google, Hindi voice installed. Headphones with a mic help in a noisy hall.
-
-| # | Phone | Do | Expect |
-|---|---|---|---|
-| 1 | both | Open the HTTPS address | Cloud icon says "सिंक चालू" |
-| 2 | A | Worker sign-in → tap मोहन | Mohan's diary |
-| 3 | B | Contractor sign-in → tap राजू | Raju's crew |
-| 4 | A | करार → ठेकेदार जोड़ें → mic, say "9822233344" → rate: mic, say "छह सौ" → pay: weekly → site → करार सुनें | Agreement read aloud; minimum-wage warning (600 < 710) |
-| 5 | A | Say "हाँ, मैं सहमत हूँ" | "भेजा गया" |
-| 6 | B | करार → Mohan → say "हाँ, मंज़ूर है" | Agreement active on both phones within 5 s |
-| 7 | A | डायरी → mic → "आज लोडिंग किया 300 मिले" | Asks which contractor (two linked) or fills the rate; reads back |
-| 8 | A | Say "हाँ" | Entry saved, "जवाब बाकी" |
-| 9 | B | इनबॉक्स → "सही है" | Green "पक्की" on phone A within 5 s |
-| 10 | A | Airplane mode on, add an entry, airplane mode off | "ऑफ़लाइन", then back to "सिंक चालू"; entry reaches phone B |
-| 11 | A | Menu → System check | 162 / 162 logic checks |
-| 12 | either | Sign out → PIN भूल गए? → 9876543210, code RMSH27, new PIN | Signs in; old PIN stops working |
-
-To start the demo data fresh: menu → reset demo (or stop the server and delete `data/book.json`).
+Provision and review HTTPS, identity verification and recovery, reviewer access, rotation, rate controls, backup retention, migration and privacy handling. Exercise the final public origin with independent accounts and reconcile UI results to server records. Run interruption, offline and real microphone checks on physical phones. Test a realistic daily volume and storage growth. Obtain independent product and security sign-off. GitHub Pages alone does not host the API.
