@@ -1,4 +1,11 @@
 'use strict';
+// Dihadi Diary server. Node built-ins only: no npm dependencies, no API keys.
+//
+//   /                 the app (app/index.html) in shared mode: every phone that opens this
+//                     server reads and writes one shared book through /api/book
+//   /api/book         the shared book: GET ?since=<rev> to read, POST to write (see below)
+//   /health           liveness check
+//   /v1/              the Round 2 single-worker app, kept unchanged with its own /api/* routes
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -6,47 +13,89 @@ const D = require('./src/dialog');
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const BOOK_MAX = Number(process.env.BOOK_MAX_BYTES || 4_000_000);
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const APP_DIR = path.join(__dirname, 'app');
+const PUBLIC = path.join(__dirname, 'public');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
+const BOOK_FILE = path.join(DATA_DIR, 'book.json');
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
 fs.mkdirSync(AUDIO_DIR, { recursive: true });
 
-// ---------- tiny JSON store ----------
+// ---------- writes that survive a crash halfway ----------
+function writeAtomic(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, text);
+  fs.renameSync(tmp, file);
+}
+
+// ---------- the shared book (v6 app) ----------
+// Protocol, as the app's openBook() expects it:
+//   GET  /api/book?since=N  -> { rev, tag } if N is current, else { rev, tag, data }
+//   POST /api/book  { rev, tag, data }, header X-Diary: 4
+//        rev matches the server's -> saved, 200 { rev: rev + 1, tag }
+//        rev is stale            -> 409 { rev, tag, data } so the phone can merge or ask
+//   An empty server has rev 0; the first phone to POST with rev 0 seeds it.
+let book = { rev: 0, tag: null, data: null, updatedAt: null };
+try {
+  const saved = JSON.parse(fs.readFileSync(BOOK_FILE, 'utf8'));
+  if (Number.isInteger(saved.rev) && saved.rev > 0 && validBook(saved.data)) book = saved;
+} catch { /* no book yet */ }
+
+function validBook(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
+  if (!d.users || typeof d.users !== 'object' || Array.isArray(d.users)) return false;
+  if (!d.diaries || typeof d.diaries !== 'object' || Array.isArray(d.diaries)) return false;
+  if (!Array.isArray(d.links) || !Array.isArray(d.reminders)) return false;
+  for (const [id, u] of Object.entries(d.users)) {
+    if (!u || typeof u !== 'object' || u.id !== id || !['worker', 'contractor'].includes(u.role)) return false;
+    if (typeof u.phone !== 'string' || !/^\d{10}$/.test(u.phone)) return false;
+    if (!u.pin || typeof u.pin.hash !== 'string' || typeof u.pin.salt !== 'string') return false;
+  }
+  for (const w of Object.values(d.diaries)) {
+    if (!w || typeof w !== 'object' || !Array.isArray(w.entries) || (w.log !== undefined && !Array.isArray(w.log))) return false;
+  }
+  for (const l of d.links) if (!l || typeof l.id !== 'string' || typeof l.workerId !== 'string' || typeof l.contractorId !== 'string') return false;
+  return true;
+}
+function bookReply() { return { rev: book.rev, tag: book.tag, data: book.data }; }
+
+// ---------- a light per-address limit so one client cannot flood the server ----------
+const hits = new Map();
+function limited(req) {
+  const ip = (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
+  const now = Date.now();
+  let h = hits.get(ip);
+  if (!h || now - h.start > 10_000) { h = { start: now, n: 0 }; hits.set(ip, h); }
+  h.n += 1;
+  if (hits.size > 5000) for (const [k, v] of hits) if (now - v.start > 10_000) hits.delete(k);
+  return h.n > 300;
+}
+
+// ---------- the Round 2 single-worker app (/v1), unchanged ----------
 function seed() {
   const entries = [];
-  // working days (Mon-Sat) counted back from yesterday
   const days = [];
   for (let off = -1; days.length < 11; off--) {
     const iso = D.todayISO(off);
     if (new Date(iso + 'T00:00:00Z').getUTCDay() !== 0) days.push(iso);
   }
   days.reverse();
-  // 3 older days with Raju, fully paid
   for (const date of days.slice(0, 3)) {
     entries.push({ id: `seed-r-${date}`, date, contractor: 'राजू', site: 'गोल्फ़ रोड', work: 'प्लास्टर', agreed: 650, paid: 650, advance: null, status: 'verified', transcript: 'राजू ठेकेदार के यहाँ प्लास्टर किया 650 तय था 650 मिला', createdAt: date + 'T19:00:00+05:30' });
   }
-  // 8 recent days with Pappu: 700 agreed, 300 paid
   days.slice(3).forEach((date, i) => {
     entries.push({ id: `seed-p-${date}`, date, contractor: 'पप्पू', site: 'सेक्टर 62', work: 'शटरिंग', agreed: 700, paid: 300, advance: null, status: i < 2 ? 'verified' : 'worker', transcript: 'सेक्टर 62 वाली साइट पे पप्पू ठेकेदार के साथ शटरिंग किया 700 तय था 300 मिला', createdAt: date + 'T19:30:00+05:30', contractorPhone: '98XXXXXX21' });
   });
-  // 62 earlier work days in the last year (from before this phone)
   const historicDays = [];
   for (let off = -40; historicDays.length < 62; off -= 3) historicDays.push(D.todayISO(off));
   return { worker: { name: 'रमेश', nameEn: 'Ramesh', entries, historicDays, state: { mode: 'idle' }, notifications: [] } };
 }
-
 let db;
-function load() {
-  try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { db = seed(); save(); }
-}
-function save() { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 1)); }
+function load() { try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { db = seed(); save(); } }
+function save() { writeAtomic(DB_FILE, JSON.stringify(db, null, 1)); }
 load();
-
-// ---------- http server (Node built-ins only, no npm dependencies) ----------
-const PUBLIC = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webm': 'audio/webm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.json': 'application/json' };
-
 const W = () => db.worker;
-
 function publicState() {
   const w = W();
   const contractors = D.knownContractors(w).map((c) => D.summary(w, c)).map((s) => ({ ...s, sinceHi: s.since ? D.dateHi(s.since) : null }));
@@ -59,7 +108,6 @@ function publicState() {
     totalDue: contractors.reduce((s, c) => s + c.due, 0),
   };
 }
-
 function saveAudio(dataUrl) {
   if (!dataUrl || typeof dataUrl !== 'string') return null;
   const m = dataUrl.match(/^data:audio\/([a-z0-9.+-]+)(?:;[^,]*)?;base64,(.+)$/i);
@@ -71,26 +119,7 @@ function saveAudio(dataUrl) {
   fs.writeFileSync(path.join(AUDIO_DIR, name), buf);
   return name;
 }
-
-function sendJSON(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); }
-function sendHTML(res, html) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(html); }
-function sendFile(res, file) {
-  fs.readFile(file, (err, buf) => {
-    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
-    res.end(buf);
-  });
-}
-function readBody(req) {
-  return new Promise((resolve) => {
-    let size = 0; const chunks = [];
-    req.on('data', (c) => { size += c.length; if (size > 3_500_000) req.destroy(); else chunks.push(c); });
-    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { resolve({}); } });
-    req.on('error', () => resolve({}));
-  });
-}
-
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function recordPage(param) {
   const w = W();
   const c = D.knownContractors(w).find((x) => x === param) || param;
@@ -110,51 +139,131 @@ function recordPage(param) {
 </body></html>`;
 }
 
-const server = http.createServer(async (req, res) => {
-  let p;
-  try { p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { res.writeHead(400); return res.end(); }
-  let mm;
-  try {
-    if (req.method === 'GET' && p === '/health') return sendJSON(res, 200, { ok: true });
-    if (req.method === 'GET' && p === '/api/state') return sendJSON(res, 200, publicState());
-    if (req.method === 'POST' && p === '/api/message') {
-      const { text, audio } = await readBody(req);
-      const audioFile = saveAudio(audio);
-      const reply = D.handle(W(), String(text || '').slice(0, 600), { audio: audioFile });
-      save();
-      return sendJSON(res, 200, { reply, state: publicState() });
-    }
-    if (req.method === 'GET' && p === '/api/notifications') {
-      const n = W().notifications.splice(0);
-      if (n.length) save();
-      return sendJSON(res, 200, n);
-    }
-    if (req.method === 'GET' && (mm = p.match(/^\/api\/entry\/([^/]+)$/))) {
-      const e = W().entries.find((x) => x.id === mm[1]);
-      if (!e) return sendJSON(res, 404, { error: 'not found' });
-      return sendJSON(res, 200, { ...e, due: D.due(e), dateHi: D.dateHi(e.date), dateEn: D.dateEn(e.date), worker: W().name });
-    }
-    if (req.method === 'POST' && (mm = p.match(/^\/api\/entry\/([^/]+)\/respond$/))) {
-      const body = await readBody(req);
-      const out = D.contractorRespond(W(), mm[1], String(body.text || '').slice(0, 300));
-      if (out.error) return sendJSON(res, 404, out);
-      save();
-      return sendJSON(res, 200, out);
-    }
-    if (req.method === 'GET' && (mm = p.match(/^\/api\/audio\/([^/]+)$/))) return sendFile(res, path.join(AUDIO_DIR, path.basename(mm[1])));
-    if (req.method === 'POST' && p === '/api/reset') { db = seed(); save(); return sendJSON(res, 200, publicState()); }
-    if (req.method === 'GET' && /^\/c\/[^/]+$/.test(p)) return sendFile(res, path.join(PUBLIC, 'contractor.html'));
-    if (req.method === 'GET' && (mm = p.match(/^\/record\/(.+)$/))) return sendHTML(res, recordPage(mm[1]));
-    if (req.method === 'GET') {
-      const file = path.normalize(path.join(PUBLIC, p === '/' ? 'index.html' : p));
-      if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
-      return sendFile(res, file);
-    }
-    res.writeHead(405); res.end();
-  } catch (err) {
-    console.error(err);
-    sendJSON(res, 500, { error: 'server error' });
+// ---------- http ----------
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webm': 'audio/webm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const SECURITY = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Permissions-Policy': 'microphone=(self), camera=(self), geolocation=(self)',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'",
+};
+function send(res, code, body, type, extra = {}) {
+  res.writeHead(code, { 'Content-Type': type, ...SECURITY, ...extra });
+  res.end(body);
+}
+const sendJSON = (res, code, obj) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
+function sendFile(res, file, extra = {}) {
+  fs.readFile(file, (err, buf) => {
+    if (err) return send(res, 404, 'Not found', 'text/plain; charset=utf-8');
+    send(res, 200, buf, TYPES[path.extname(file)] || 'application/octet-stream', extra);
+  });
+}
+// The app runs in shared mode when <html> carries data-server; the manifest makes it installable.
+let appCache = { mtime: 0, html: '' };
+function appHTML() {
+  const file = path.join(APP_DIR, 'index.html');
+  const st = fs.statSync(file);
+  if (st.mtimeMs !== appCache.mtime) {
+    let html = fs.readFileSync(file, 'utf8');
+    html = html.replace(/<html lang="hi">/, '<html lang="hi" data-server>')
+      .replace('</title>', '</title>\n<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png">');
+    appCache = { mtime: st.mtimeMs, html };
   }
-});
+  return appCache.html;
+}
+function readRaw(req, limit) {
+  return new Promise((resolve) => {
+    let size = 0; const chunks = []; let over = false;
+    req.on('data', (c) => { size += c.length; if (size > limit) { over = true; chunks.length = 0; } else if (!over) chunks.push(c); });
+    req.on('end', () => resolve(over ? { over: true } : { text: Buffer.concat(chunks).toString('utf8') }));
+    req.on('error', () => resolve({ text: '' }));
+  });
+}
+async function readBody(req) {
+  const r = await readRaw(req, 3_500_000);
+  if (r.over) return {};
+  try { return JSON.parse(r.text || '{}'); } catch { return {}; }
+}
 
-server.listen(PORT, () => console.log(`Dihadi Diary running on http://localhost:${PORT}`));
+const STATIC_APP = { '/manifest.webmanifest': 'manifest.webmanifest', '/icon.svg': 'icon.svg', '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png' };
+
+async function handle(req, res) {
+  let p;
+  try { p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { return send(res, 400, 'Bad request', 'text/plain'); }
+  if (limited(req)) return sendJSON(res, 429, { error: 'too many requests' });
+  let mm;
+
+  if (req.method === 'GET' && p === '/health') return sendJSON(res, 200, { ok: true, rev: book.rev });
+
+  // shared book
+  if (p === '/api/book') {
+    if (req.method === 'GET') {
+      const since = Number(new URL(req.url, 'http://localhost').searchParams.get('since'));
+      if (!book.rev) return sendJSON(res, 200, { rev: 0, tag: null });
+      return sendJSON(res, 200, since === book.rev ? { rev: book.rev, tag: book.tag } : bookReply());
+    }
+    if (req.method === 'POST') {
+      if (req.headers['x-diary'] !== '4' || !String(req.headers['content-type'] || '').startsWith('application/json')) return sendJSON(res, 400, { error: 'bad request' });
+      const raw = await readRaw(req, BOOK_MAX);
+      if (raw.over) return sendJSON(res, 413, { error: 'book too large', rev: book.rev });
+      let body;
+      try { body = JSON.parse(raw.text); } catch { return sendJSON(res, 400, { error: 'invalid json' }); }
+      if (!body || !Number.isInteger(body.rev) || body.rev < 0 || typeof body.tag !== 'string' || body.tag.length > 64 || !validBook(body.data)) return sendJSON(res, 400, { error: 'invalid book' });
+      if (body.rev !== book.rev) return sendJSON(res, 409, book.rev ? bookReply() : { rev: 0, tag: null });
+      book = { rev: book.rev + 1, tag: body.tag, data: body.data, updatedAt: new Date().toISOString() };
+      writeAtomic(BOOK_FILE, JSON.stringify(book));
+      return sendJSON(res, 200, { rev: book.rev, tag: book.tag });
+    }
+    return send(res, 405, 'Method not allowed', 'text/plain', { Allow: 'GET, POST' });
+  }
+
+  // the app
+  if (req.method === 'GET' && (p === '/' || p === '/index.html')) return send(res, 200, appHTML(), TYPES['.html'], { 'Cache-Control': 'no-cache' });
+  if (req.method === 'GET' && p === '/sw.js') return sendFile(res, path.join(APP_DIR, 'sw.js'), { 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' });
+  if (req.method === 'GET' && STATIC_APP[p]) return sendFile(res, path.join(APP_DIR, STATIC_APP[p]), { 'Cache-Control': 'public, max-age=86400' });
+
+  // Round 2 app (/v1) and its API
+  if (req.method === 'GET' && (p === '/v1' || p === '/v1/')) return sendFile(res, path.join(PUBLIC, 'index.html'));
+  if (req.method === 'GET' && p === '/api/state') return sendJSON(res, 200, publicState());
+  if (req.method === 'POST' && p === '/api/message') {
+    const { text, audio } = await readBody(req);
+    const audioFile = saveAudio(audio);
+    const reply = D.handle(W(), String(text || '').slice(0, 600), { audio: audioFile });
+    save();
+    return sendJSON(res, 200, { reply, state: publicState() });
+  }
+  if (req.method === 'GET' && p === '/api/notifications') {
+    const n = W().notifications.splice(0);
+    if (n.length) save();
+    return sendJSON(res, 200, n);
+  }
+  if (req.method === 'GET' && (mm = p.match(/^\/api\/entry\/([^/]+)$/))) {
+    const e = W().entries.find((x) => x.id === mm[1]);
+    if (!e) return sendJSON(res, 404, { error: 'not found' });
+    return sendJSON(res, 200, { ...e, due: D.due(e), dateHi: D.dateHi(e.date), dateEn: D.dateEn(e.date), worker: W().name });
+  }
+  if (req.method === 'POST' && (mm = p.match(/^\/api\/entry\/([^/]+)\/respond$/))) {
+    const body = await readBody(req);
+    const out = D.contractorRespond(W(), mm[1], String(body.text || '').slice(0, 300));
+    if (out.error) return sendJSON(res, 404, out);
+    save();
+    return sendJSON(res, 200, out);
+  }
+  if (req.method === 'GET' && (mm = p.match(/^\/api\/audio\/([^/]+)$/))) return sendFile(res, path.join(AUDIO_DIR, path.basename(mm[1])));
+  if (req.method === 'POST' && p === '/api/reset') { db = seed(); save(); return sendJSON(res, 200, publicState()); }
+  if (req.method === 'GET' && /^\/c\/[^/]+$/.test(p)) return sendFile(res, path.join(PUBLIC, 'contractor.html'));
+  if (req.method === 'GET' && (mm = p.match(/^\/record\/(.+)$/))) return send(res, 200, recordPage(mm[1]), TYPES['.html']);
+  if (req.method === 'GET') {
+    const file = path.normalize(path.join(PUBLIC, p));
+    if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, 'Forbidden', 'text/plain');
+    return sendFile(res, file);
+  }
+  return send(res, 405, 'Method not allowed', 'text/plain');
+}
+
+const server = http.createServer((req, res) => {
+  handle(req, res).catch((err) => { console.error(err); if (!res.headersSent) sendJSON(res, 500, { error: 'server error' }); });
+});
+if (require.main === module) server.listen(PORT, () => console.log(`Dihadi Diary running on http://localhost:${PORT}`));
+module.exports = { server, validBook };
