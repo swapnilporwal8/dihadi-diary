@@ -1,15 +1,16 @@
 'use strict';
 // Dihadi Diary server. Node built-ins only: no npm dependencies, no API keys.
 //
-//   /                 the app (app/index.html) in shared mode: every phone that opens this
-//                     server reads and writes one shared book through /api/book
-//   /api/book         the shared book: GET ?since=<rev> to read, POST to write (see below)
+//   / runs the scoped account UI. DEMO_SHARED=1 is for local synthetic fixtures only.
+//   /api/diary handles session-scoped commands in the default mode.
+//   /api/book is the legacy demo-only synchronization endpoint.
 //   /health           liveness check
-//   /v1/              the Round 2 single-worker app, kept unchanged with its own /api/* routes
+//   /v1/ and legacy routes are available only with DEMO_SHARED=1.
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const D = require('./src/dialog');
+const demo = process.env.DEMO_SHARED === '1';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -20,12 +21,13 @@ const PUBLIC = path.join(__dirname, 'public');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const BOOK_FILE = path.join(DATA_DIR, 'book.json');
 const AUDIO_DIR = path.join(DATA_DIR, 'audio');
-fs.mkdirSync(AUDIO_DIR, { recursive: true });
+fs.mkdirSync(demo ? AUDIO_DIR : DATA_DIR, {recursive:true,mode:0o700});
+const scoped = demo ? null : require('./src/scoped').createScoped(DATA_DIR,writeAtomic,BOOK_MAX);
 
 // ---------- writes that survive a crash halfway ----------
 function writeAtomic(file, text) {
   const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, text);
+  fs.writeFileSync(tmp, text, {mode:0o600});
   fs.renameSync(tmp, file);
 }
 
@@ -37,10 +39,11 @@ function writeAtomic(file, text) {
 //        rev is stale            -> 409 { rev, tag, data } so the phone can merge or ask
 //   An empty server has rev 0; the first phone to POST with rev 0 seeds it.
 let book = { rev: 0, tag: null, data: null, updatedAt: null };
-try {
+if (demo && fs.existsSync(BOOK_FILE)) {
   const saved = JSON.parse(fs.readFileSync(BOOK_FILE, 'utf8'));
   if (Number.isInteger(saved.rev) && saved.rev > 0 && validBook(saved.data)) book = saved;
-} catch { /* no book yet */ }
+  else throw Error('Invalid book. Restore from backup.');
+}
 
 function validBook(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
@@ -94,7 +97,7 @@ function seed() {
 let db;
 function load() { try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { db = seed(); save(); } }
 function save() { writeAtomic(DB_FILE, JSON.stringify(db, null, 1)); }
-load();
+if (demo) load();
 const W = () => db.worker;
 function publicState() {
   const w = W();
@@ -166,7 +169,7 @@ function appHTML() {
   const st = fs.statSync(file);
   if (st.mtimeMs !== appCache.mtime) {
     let html = fs.readFileSync(file, 'utf8');
-    html = html.replace(/<html lang="hi">/, '<html lang="hi" data-server>')
+    html = html.replace(/<html lang="hi">/, demo ? '<html lang="hi" data-server>' : '<html lang="hi" data-server data-scoped' + (Object.keys(JSON.parse(process.env.DIARY_ADMINS||'{}')).length?' data-reviewers':'') + '>')
       .replace('</title>', '</title>\n<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png">');
     appCache = { mtime: st.mtimeMs, html };
   }
@@ -194,8 +197,24 @@ async function handle(req, res) {
   if (limited(req)) return sendJSON(res, 429, { error: 'too many requests' });
   let mm;
 
-  if (req.method === 'GET' && p === '/health') return sendJSON(res, 200, { ok: true, rev: book.rev });
+  if (req.method === "GET" && p === "/health") return sendJSON(res, 200, demo?{ok:true,rev:book.rev}:{ok:true,mode:"scoped"});
 
+  if (p === '/api/diary' && scoped) {
+    if (req.method !== 'POST') return sendJSON(res,405,{error:'method'});
+    if (req.headers['content-type']?.split(';')[0] !== 'application/json') return sendJSON(res,400,{error:'json'});
+    const raw = await readRaw(req, 64000);
+    if(raw.over) return sendJSON(res,413,{error:'size'});
+    let body;
+    try {body=JSON.parse(raw.text)} catch {return sendJSON(res,400,{error:'json'})}
+    if(!body||typeof body!=='object')return sendJSON(res,400,{error:'invalid'});
+    const token=/^Bearer (\S+)$/.exec(req.headers.authorization||'')?.[1];
+    const result=await scoped(token,body);
+    return sendJSON(res,result.status,result.body);
+  }
+  if (req.method==='GET' && p==='/dihadi-diary-v6.html')
+    return sendFile(res,path.join(APP_DIR,'index.html'),{'Content-Disposition':'attachment; filename="dihadi-diary.html"'});
+  if (req.method==='GET' && p==='/demo') return sendFile(res,path.join(APP_DIR,'index.html'));
+  if (!demo && (p.startsWith('/api/') || /^\/(v1|record|c)(\/|$)/.test(p)))return sendJSON(res,404,{error:'disabled'});
   // shared book
   if (p === '/api/book') {
     if (req.method === 'GET') {
@@ -210,9 +229,11 @@ async function handle(req, res) {
       let body;
       try { body = JSON.parse(raw.text); } catch { return sendJSON(res, 400, { error: 'invalid json' }); }
       if (!body || !Number.isInteger(body.rev) || body.rev < 0 || typeof body.tag !== 'string' || body.tag.length > 64 || !validBook(body.data)) return sendJSON(res, 400, { error: 'invalid book' });
+      if (body.initialize===true && book.rev) return sendJSON(res,200,bookReply());
       if (body.rev !== book.rev) return sendJSON(res, 409, book.rev ? bookReply() : { rev: 0, tag: null });
-      book = { rev: book.rev + 1, tag: body.tag, data: body.data, updatedAt: new Date().toISOString() };
-      writeAtomic(BOOK_FILE, JSON.stringify(book));
+      const next = { rev: book.rev + 1, tag: body.tag, data: body.data, updatedAt: new Date().toISOString() };
+      writeAtomic(BOOK_FILE, JSON.stringify(next));
+      book = next;
       return sendJSON(res, 200, { rev: book.rev, tag: book.tag });
     }
     return send(res, 405, 'Method not allowed', 'text/plain', { Allow: 'GET, POST' });
@@ -265,5 +286,5 @@ async function handle(req, res) {
 const server = http.createServer((req, res) => {
   handle(req, res).catch((err) => { console.error(err); if (!res.headersSent) sendJSON(res, 500, { error: 'server error' }); });
 });
-if (require.main === module) server.listen(PORT, () => console.log(`Dihadi Diary running on http://localhost:${PORT}`));
+if (require.main === module) server.listen(PORT, demo ? '127.0.0.1' : (process.env.HOST||'127.0.0.1'), () => console.log(`Dihadi Diary running on http://localhost:${PORT}`));
 module.exports = { server, validBook };
