@@ -81,3 +81,54 @@ test('store: agreement needs a spoken yes and its terms are sealed', () => {
   st.answerLink('c2', lk.link.id, true, { said: 'हाँ मंज़ूर है', via: 'voice' });
   assert.ok(st.agreement(lk.link.id, 'w2').intact);
 });
+
+test('quarter-hundred expressions retain the correct value',()=>{
+  const p=boot().__dihadi.parser;
+  for(const [text,n] of [['सवा छह सौ',625],['पौने सात सौ',675],['साढ़े सात सौ',750]]){
+    assert.equal(p.parseWork('आज पप्पू के साथ काम किया '+text+' तय था 300 मिले').agreed,n,text);
+  }
+});
+
+test('an unseen reminder shows both amounts after a new unpaid shift',()=>{
+  const w=boot(),q=w.DihadiStore.createStore(w.localStorage);
+  assert.ok(q.remind('w1','पप्पू').ok);
+  q.say('w1','आज पप्पू के साथ शटरिंग किया 700 तय था 300 मिले');
+  q.say('w1','हाँ');
+  const item=q.contractorView('c1').reminders.find(x=>x.workerId==='w1');
+  assert.equal(item.amount,3200);assert.equal(item.current,3600);
+});
+
+test('expired unaccepted offers can be replaced, active offers cannot',()=>{
+  const w=boot(),q=w.DihadiStore.createStore(w.localStorage),D=w.__dihadi.dialog;
+  const id=q.diary('w2').entries.find(x=>x.status==='disputed').id;
+  const send=(actor,type,args)=>q.caseAction(actor,'w2',id,type,args,q.caseFor('w2',id).version);
+  const today=D.todayISO();
+  assert.ok(send('w2','claim',{text:'QA'}).ok);
+  assert.ok(send('c1','proposal',{date:today,amount:200}).ok);
+  const future={date:D.todayISO(2),amount:300};
+  assert.equal(send('c1','proposal',future).error,'state');
+  const original=D.todayISO;D.todayISO=(offset=0)=>original(offset+1);
+  assert.equal(send('w2','acceptPlan',{}).error,'date');
+  assert.equal(send('c1','proposal',future).stage,'offered');
+  assert.equal(q.caseFor('w2',id).remaining,500);
+});
+
+test('review desk and receipt keep an immutable history, including a missed promise',()=>{
+  const w=boot(),q=w.DihadiStore.createStore(w.localStorage);
+  const id=q.diary('w2').entries.find(x=>x.status==='disputed').id;
+  const current=()=>q.caseFor('w2',id),admin='admin:Neha';
+  const act=(role,kind,body)=>q.caseAction(role,'w2',id,kind,body,current().version);
+  act('w2','claim',{text:'Unpaid'});
+  assert.ok(q.review(admin,'w2',id,'assign',{owner:admin},current().version).ok);
+  assert.ok(q.review(admin,'w2',id,'recommend',{text:'Check amount'},current().version).ok);
+  assert.equal(current().remaining,500);
+  act('c1','proposal',{amount:500,date:w.__dihadi.dialog.todayISO()});
+  act('w2','acceptPlan',{});
+  const original=w.__dihadi.dialog.todayISO;
+  w.__dihadi.dialog.todayISO=(offset=0)=>original(offset+2);
+  assert.equal(current().missed.amount,500);
+  q.collect('w2',id,125);assert.equal(current().missed.amount,375);
+  q.collect('w2',id,375);assert.equal(current().review,'closed');assert.equal(current().missed,null);
+  assert.equal(q.caseIndex().get('w2').get(id).events.length,7);
+  assert.equal(q.workerView('w2').integrity.ok,true);
+});
