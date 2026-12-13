@@ -1,75 +1,42 @@
 # Dihadi Diary · दिहाड़ी डायरी
 
-A Hindi voice-first wage diary and voice-signed work agreement for daily-wage construction workers and their contractors. Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon.
+**6.4-rc1 • QA review branch • HOLD for production**
 
-The worker can speak but often cannot read. He signs the work agreement by saying "हाँ, मैं सहमत हूँ", speaks each day's work and pay in Hindi or Hinglish, hears it read back, and the contractor confirms it on his own phone. Unpaid wages past the agreed pay date are flagged on both phones, with a reminder, a complaint letter and helplines.
+A Hindi and Hinglish wage diary for daily-wage workers and contractors. This candidate adds an administrator desk, account-scoped server operations, payment review and persistent notifications. Use fictional data. Nothing is sent to an authority and no money is transferred.
 
-**Current version: 6.3** (see [CHANGELOG.md](CHANGELOG.md)). Branch `release/v6.3`.
+## Choose a mode
 
-## Run it (one command, no keys)
+| Mode | Entry point | Data and identity |
+|---|---|---|
+| Authenticated server | `node server.js` then [open locally](http://127.0.0.1:3000/?en=1) | Starts empty. Create worker and contractor accounts. Configure reviewers below. Only completed operations acknowledged by the server are saved. |
+| Single-device demo | [GitHub Pages](https://swapnilporwal8.github.io/dihadi-diary/) on the deployed version, or open this branch's `docs/index.html` | One browser with fictional sample accounts and simulated administrators. No remote delivery. A branch commit does not update the deployed site. |
+| Legacy shared demo | `DEMO_SHARED=1 node server.js` on loopback | For synthetic local testing only. This explicitly enables the old whole-book protocol, offline replay, sample PIN recovery and Round 2 routes. Never expose it through a tunnel or proxy. |
 
-```bash
-docker compose up        # or: node server.js   (Node 18+, no npm dependencies)
+Use a current Node runtime with built-in Web Crypto. The server has no runtime package dependencies. For Docker, run `docker compose up --build`. The host port is published only on loopback. The server reads process environment variables. Ordinary Node startup does not load a local .env file automatically.
+
+## Run the complaint workflow
+
+1. Set `DIARY_ADMINS` to a JSON object mapping reviewer usernames to distinct private passphrases of at least 16 characters. Provide this only through the process environment. Use two reviewers to exercise reassignment. With no reviewers configured the app warns that review is unavailable. Never commit private settings.
+2. In separate browser profiles create fictional worker and contractor accounts. Exchange the linking code. Propose an agreement and accept it on the other account. Enter a shift with ₹700 agreed and ₹200 paid.
+3. The worker opens Cases, selects the shift, reviews and confirms a complaint. Open Notifications and Cases on the contractor side. An administrator signs in separately, checks the complaint desk and assigns the case.
+4. The worker can request escalation. An administrator can take or transfer ownership. Only the assigned reviewer can propose a resolution. The worker can reopen it. These events leave ₹500 due.
+5. The contractor offers payment. The worker can decline or accept. Record ₹200 only after receipt, then ₹300. Both parties and administrators should see zero due and closure after the second receipt. The case record downloads as a PDF.
+
+Review decisions and payment promises are separate from receipts. Escalation puts the complaint back into the review queue. It does not automatically contact a government agency or guarantee a response deadline. Notifications are in-app. They persist until marked read. Missed promises and expired offers are derived from the current India date.
+
+## Verification
+
+```sh
+npm test
+python3 -m pip install playwright
+python3 -m playwright install chromium
+npm run e2e
+# Or supply an existing Chromium executable
+npm run e2e -- /absolute/path/to/chromium
 ```
 
-Open **http://localhost:3000** in Chrome. Every phone or tab that opens this server shares one book, so the worker's phone and the contractor's phone see each other's changes within about 3 seconds.
+The UI runner creates temporary servers and browser profiles. See [test evidence and limits](docs/TESTING.md) and [deployment notes](docs/DEPLOY.md).
 
-- No API keys, no `.env` needed. `.env.example` lists the optional settings.
-- Chrome allows the microphone only on `https://` or `localhost`. For phones, put the server behind HTTPS: see [docs/DEPLOY.md](docs/DEPLOY.md).
-- Typing and buttons work everywhere voice does.
+## Release gates
 
-## Demo accounts (fictional)
-
-| Name | Role | Phone | PIN | Code |
-|---|---|---|---|---|
-| रमेश Ramesh | worker | 9876543210 | 1234 | RMSH27 |
-| मोहन Mohan | worker | 9123456780 | 1234 | MHN38K |
-| आशा Asha | worker | 9765432108 | 1234 | ASHA52 |
-| सलीम Salim | worker | 9765432109 | 1234 | SALM86 |
-| पप्पू Pappu | contractor | 9811122233 | 1111 | PAPU42 |
-| राजू Raju | contractor | 9822233344 | 2222 | RAJU17 |
-
-Tap a name on the sign-in page to open a demo account, or "दोनों का डेमो देखें" to see both roles side by side.
-
-## What it does
-
-- **Voice-signed work agreement (काम का करार):** rate, work, site, hours, daily or weekly pay, start date. Read aloud in Hindi; the worker signs by voice, the contractor accepts by voice or tap. Terms are sealed with a SHA-256 hash, so a silent change is caught. Printable / PDF copy.
-- **Daily entry by voice:** "आज पप्पू के साथ लोडिंग किया 300 मिले". The app fills the contractor and agreed rate from the agreement, asks for anything missing, reads it back, takes corrections ("700 नहीं 650"), and saves on "हाँ".
-- **Contractor confirms** on his phone (voice or tap): green "पक्की" or red "विवाद" stamp.
-- **Pay-date engine:** daily wages due the same evening, weekly by Saturday. Overdue amounts and days late on both phones.
-- **Minimum-wage check** against Delhi's notified rates (April 2025 reference, labelled).
-- **Cases:** reminder, complaint with payment proposals and plans, receipts, helplines (India Labourline, SAMADHAN).
-- **Crew view** for contractors: who is on site today, check-in / check-out, balances per worker.
-- **Spoken codes and numbers:** "पी ए पी यू 42" becomes PAPU42; or say the phone number.
-- **Sign-in:** phone + 4-digit PIN (by voice too), five-try lockout, forgotten-PIN recovery with phone + account code.
-- **System check** (top bar or menu): runs 162 logic checks on the real code, live.
-- Works offline for the worker; changes sync when the phone is back online. Installable on Android (Add to Home screen) when served over HTTPS.
-
-## How it is built
-
-```
-app/index.html     the whole app in one file: UI, rule-based Hindi/Hinglish parser, dialogue engine,
-                   SHA-256 hash-chained ledger, store (accounts, agreements, links, cases), self-test
-server.js          Node http server (built-ins only): serves the app in shared mode and the shared book
-                   GET/POST /api/book (revision + tag, 409 on a stale write, phones merge or ask)
-app/sw.js          service worker (app shell offline), app/manifest.webmanifest (installable)
-public/, src/      the Round 2 single-worker app, still served at /v1
-docs/index.html    the same app for GitHub Pages (no server: one device, data in the browser)
-```
-
-No LLM and no API key: understanding is a rule-based parser (number words like "साढ़े छह सौ" = 650, corrections, misheard amounts, hours not read as rupees). Voice uses Chrome's Web Speech API (hi-IN).
-
-## Tests
-
-```bash
-npm test                 # 59 Node tests: the app's System check (162 checks) run in Node,
-                         # parser/dialogue tests, shared-book API and route tests
-npm run e2e              # two-phone browser test (needs python3 + playwright + Chrome; see docs/TESTING.md)
-```
-
-## Limits (honest)
-
-- **Demo-grade security in shared mode.** Every phone receives the whole book, including salted PIN hashes, and the lockout is enforced on the phone. Use fictional data only. A live service needs server-side accounts, per-user access rules and SMS OTP.
-- Minimum-wage rates are Delhi only, April 2025 reference.
-- Speech recognition depends on Chrome (needs internet); quality drops in heavy noise. Read-back and typing are the fallbacks.
-- Not a legal certificate or eSign: a record both sides confirmed, with a tamper-evident seal.
+The current Pages build cannot run the authenticated API. This branch has no deployed shared environment. Pending work includes verified account ownership and recovery, protected migration of existing records, operational backups, an external access-control review, deployment acceptance, load tests, real-device speech and accessibility checks. The historical Delhi examples are illustrative. Trade mappings and rates require independent validation before any wage-compliance use. The hash chain is a consistency check, not an independent signature or a legal certificate.
